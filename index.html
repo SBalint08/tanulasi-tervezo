@@ -1,0 +1,2336 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tanulási Tervező – Órarend & Feladatok</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #eef2f9;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #16a34a;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 84px;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      color: var(--primary);
+    }
+
+    .sync-status {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+
+    .sync-status.cloud-ok { background: #dcfce7; color: var(--success); }
+    .sync-status.cloud-busy { background: #dbeafe; color: var(--primary); }
+    .sync-status.cloud-err { background: #fee2e2; color: var(--danger); }
+
+    .header-date {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    nav button {
+      background: transparent;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    nav button:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    nav button.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hint-text {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    form {
+      display: grid;
+      gap: 12px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+
+    .date-input-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .date-preview {
+      font-size: 0.8rem;
+      color: var(--primary);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border);
+    }
+
+    .btn-small {
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+
+    /* Heti / Havi nézetváltó */
+    .schedule-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      background: var(--surface-alt);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .view-toggle button {
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .view-toggle button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Heti nézet (idősávos táblázatos rács) */
+    .weekly-scroll-wrap {
+      overflow-x: auto;
+    }
+
+    .weekly-grid {
+      display: grid;
+      grid-template-columns: 96px repeat(5, minmax(145px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .week-corner-head {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .week-day-header {
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 9px 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .week-day-header.today-col {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .week-time-cell {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .week-slot-cell {
+      display: flex;
+      flex-direction: column;
+      border-radius: 8px;
+    }
+
+    .week-slot-cell.today-col {
+      background: rgba(239, 246, 255, 0.55);
+    }
+
+    .week-empty-slot {
+      flex: 1;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #cbd5e1;
+      font-size: 0.85rem;
+    }
+
+    .week-lesson-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--primary);
+      border-radius: 8px;
+      padding: 8px 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+    }
+
+    .week-lesson-card:hover {
+      background: #f8faff;
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.14);
+    }
+
+    .week-lesson-time {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .week-lesson-subj {
+      font-weight: 600;
+      font-size: 0.88rem;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .week-lesson-room {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Havi nézet (naptár rács) */
+    .month-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .month-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-transform: capitalize;
+    }
+
+    .month-scroll-wrap {
+      overflow-x: auto;
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(125px, 1fr));
+      gap: 6px;
+    }
+
+    .month-weekday-head {
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 6px 0;
+    }
+
+    .month-cell {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 112px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .month-cell.other-month {
+      opacity: 0.45;
+    }
+
+    .month-cell.today-cell {
+      border: 2px solid var(--primary);
+      background: #eff6ff;
+    }
+
+    .month-day-num {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .month-cell.today-cell .month-day-num {
+      color: var(--primary);
+    }
+
+    .month-pill {
+      font-size: 0.74rem;
+      padding: 3px 6px;
+      border-radius: 5px;
+      line-height: 1.25;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .month-pill-lesson {
+      background: var(--surface);
+      border-left: 3px solid var(--primary);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .month-pill-lesson:hover {
+      background: #dbeafe;
+    }
+
+    .month-pill-hw {
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 600;
+      cursor: default;
+    }
+
+    .month-pill-exam {
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 700;
+      cursor: default;
+    }
+
+    .month-pill.done {
+      text-decoration: line-through;
+      opacity: 0.55;
+    }
+
+    /* Listaelemek */
+    .item-list {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface-alt);
+      border-radius: 10px;
+      border-left: 4px solid var(--primary);
+    }
+
+    .item.clickable-lesson {
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+    }
+
+    .item.clickable-lesson:hover {
+      background: #e2e8f5;
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.1);
+    }
+
+    .lesson-action-hint {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: #dbeafe;
+      padding: 4px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .item.exam {
+      border-left-color: var(--warning);
+    }
+
+    .item.done {
+      opacity: 0.62;
+      border-left-color: var(--success);
+    }
+
+    .item.done .item-title {
+      text-decoration: line-through;
+    }
+
+    .item-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .item-main input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      cursor: pointer;
+    }
+
+    .item-title {
+      font-weight: 600;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .type-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .item-meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .days-left-text {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-urgent { background: #fee2e2; color: var(--danger); }
+    .badge-soon { background: #fef3c7; color: var(--warning); }
+    .badge-normal { background: #dbeafe; color: var(--primary); }
+    .badge-done { background: #dcfce7; color: var(--success); }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .delete-btn:hover {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .empty-msg {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 16px 0;
+    }
+
+    .empty-box {
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+    }
+
+    .action-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 18px 0;
+    }
+
+    /* Modális ablak az órára kattintáshoz */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 35px rgba(15, 23, 42, 0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      font-size: 1.18rem;
+      color: var(--primary);
+    }
+
+    .modal-sub {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+
+    .modal-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .modal-tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .modal-existing {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .modal-existing h4 {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    /* Mellékletek és fájlfeltöltés */
+    .file-upload-box {
+      border: 1px dashed var(--border);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .file-upload-box input[type="file"] {
+      border: none;
+      background: transparent;
+      padding: 4px 0;
+      font-size: 0.88rem;
+    }
+
+    .selected-files-info {
+      font-size: 0.8rem;
+      color: var(--primary);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .att-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .att-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--primary);
+      text-decoration: none;
+      max-width: 240px;
+    }
+
+    .att-chip:hover {
+      background: #dbeafe;
+      border-color: var(--primary);
+    }
+
+    .att-chip-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .att-remove-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+
+    .att-remove-btn:hover {
+      color: var(--danger);
+    }
+
+    .att-add-btn {
+      background: transparent;
+      border: 1px dashed var(--primary);
+      color: var(--primary);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .att-add-btn:hover {
+      background: #dbeafe;
+    }
+
+    @media (max-width: 720px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        padding: 8px;
+        justify-content: space-around;
+        z-index: 20;
+      }
+
+      nav button {
+        flex: 1;
+        padding: 10px 6px;
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <div class="title-row">
+        <h1>Tanulási Tervező</h1>
+        <span id="syncStatus" class="sync-status">Helyi mód</span>
+      </div>
+      <div class="header-date" id="currentDateDisplay"></div>
+    </div>
+    <nav id="mainNav">
+      <button type="button" class="active" data-view="ma">Ma</button>
+      <button type="button" data-view="orarend">Órarend</button>
+      <button type="button" data-view="hazik">Házik</button>
+      <button type="button" data-view="szamonkeresek">Számonkérések</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. MA (ÖSSZESÍTŐ) NÉZET -->
+    <section id="view-ma" class="view active">
+      <div class="grid-2">
+        <div class="card">
+          <h2 id="todayScheduleTitle">Mai órák</h2>
+          <p class="hint-text">Kattints bármelyik órára, ha házit vagy számonkérést szeretnél hozzáadni.</p>
+          <ul class="item-list" id="todayScheduleList"></ul>
+        </div>
+
+        <div class="card">
+          <h2>Közelgő határidők (7 napon belül)</h2>
+          <ul class="item-list" id="upcomingTasksList"></ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Google Drive szinkronizáció</span>
+          <button type="button" class="btn btn-secondary btn-small" id="manualSyncBtn">Frissítés a Drive-ról</button>
+        </h2>
+        <p class="item-meta" style="margin-bottom: 12px;">
+          Illeszd be a Google Apps Script webalkalmazás URL-jét és a titkos jelszavadat (tokent). A beállítás ebben a böngészőben mentődik.
+        </p>
+        <form id="cloudConfigForm">
+          <div class="form-row">
+            <div>
+              <label for="scriptUrlInput">Google Apps Script Webalkalmazás URL</label>
+              <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+            </div>
+            <div>
+              <label for="secretTokenInput">Titkos token (SECRET_TOKEN)</label>
+              <input type="password" id="secretTokenInput" placeholder="A scriptben megadott jelszó" />
+            </div>
+          </div>
+          <div class="action-bar" style="margin-top: 4px;">
+            <button type="submit" class="btn">Kapcsolat mentése és szinkronizálás</button>
+            <button type="button" class="btn btn-secondary" id="disconnectCloudBtn">Kapcsolat bontása</button>
+          </div>
+        </form>
+
+        <hr class="divider" />
+
+        <h2>Helyi biztonsági mentés (.json)</h2>
+        <div class="action-bar">
+          <button type="button" class="btn btn-secondary" id="exportBtn">Adatok letöltése (.json)</button>
+          <label class="btn btn-secondary" style="cursor:pointer; margin:0;">
+            Adatok betöltése (.json)
+            <input type="file" id="importInput" accept=".json" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-danger-outline" id="clearAllBtn">Összes adat törlése</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ÓRAREND NÉZET -->
+    <section id="view-orarend" class="view">
+      <div class="card" id="scheduleEditCard" style="display: none;">
+        <h2>Új tanóra hozzáadása</h2>
+        <form id="scheduleForm">
+          <div class="form-row">
+            <div>
+              <label for="schedDay">Nap</label>
+              <select id="schedDay" required>
+                <option value="Hétfő">Hétfő</option>
+                <option value="Kedd">Kedd</option>
+                <option value="Szerda">Szerda</option>
+                <option value="Csütörtök">Csütörtök</option>
+                <option value="Péntek">Péntek</option>
+              </select>
+            </div>
+            <div>
+              <label for="schedStart">Kezdés</label>
+              <input type="time" id="schedStart" value="08:00" required />
+            </div>
+            <div>
+              <label for="schedEnd">Végzés</label>
+              <input type="time" id="schedEnd" value="08:45" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label for="schedSubject">Tantárgy</label>
+              <input type="text" id="schedSubject" placeholder="Pl. Matematika" required />
+            </div>
+            <div>
+              <label for="schedRoom">Terem / Megjegyzés</label>
+              <input type="text" id="schedRoom" placeholder="Pl. 204-es terem" />
+            </div>
+          </div>
+          <button type="submit" class="btn">Óra mentése</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span id="scheduleCardHeading">Heti órarend</span>
+          <div class="schedule-controls">
+            <div class="view-toggle" id="scheduleModeSwitch">
+              <button type="button" class="active" data-mode="weekly">Heti nézet</button>
+              <button type="button" data-mode="monthly">Havi nézet</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-small" id="toggleScheduleEditBtn">Órarend szerkesztése</button>
+          </div>
+        </h2>
+        <p class="hint-text">Kattints bármelyik tanórára, és írd be közvetlenül a hozzá tartozó házit vagy számonkérést!</p>
+
+        <!-- HETI NÉZET -->
+        <div id="scheduleWeeklyContainer"></div>
+
+        <!-- HAVI NÉZET -->
+        <div id="scheduleMonthlyContainer" style="display: none;">
+          <div class="month-nav">
+            <div style="display: flex; gap: 6px;">
+              <button type="button" class="btn btn-secondary btn-small" id="prevMonthBtn">◀ Előző</button>
+              <button type="button" class="btn btn-secondary btn-small" id="todayMonthBtn">Ma</button>
+              <button type="button" class="btn btn-secondary btn-small" id="nextMonthBtn">Következő ▶</button>
+            </div>
+            <div class="month-title" id="monthTitleDisplay"></div>
+          </div>
+          <div class="month-scroll-wrap">
+            <div class="month-grid" id="monthlyGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HÁZI FELADATOK NÉZET -->
+    <section id="view-hazik" class="view">
+      <div class="card">
+        <h2>Új házi feladat rögzítése</h2>
+        <div id="hwNoClassWarning" class="empty-box" style="display: none;">
+          <p class="item-meta">Még nincs rögzített tanóra az órarendedben. Előbb adj hozzá órákat, hogy tantárgyhoz tudd kötni a házit.</p>
+          <button type="button" class="btn btn-small" onclick="switchView('orarend')">Ugrás az Órarendhez</button>
+        </div>
+        <form id="homeworkForm">
+          <div class="form-row">
+            <div>
+              <label for="hwLessonSelect">Tanóra (Tantárgy és nap)</label>
+              <select id="hwLessonSelect" required></select>
+            </div>
+            <div>
+              <label for="hwDate">Határidő (automatikus)</label>
+              <div class="date-input-group">
+                <input type="date" id="hwDate" required />
+                <button type="button" class="btn btn-secondary btn-small" id="hwPlusWeekBtn" title="Következő heti órára tolás">+1 hét</button>
+              </div>
+              <div class="date-preview" id="hwDatePreview"></div>
+            </div>
+          </div>
+          <div>
+            <label for="hwDesc">Feladat leírása</label>
+            <input type="text" id="hwDesc" placeholder="Pl. Munkafüzet 42. oldal + vázlat" required />
+          </div>
+          <div class="file-upload-box">
+            <label for="hwFilesInput">Mellékletek csatolása (Kép, PDF, DOCX, XLSX, Videó)</label>
+            <input type="file" id="hwFilesInput" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,video/*" />
+            <div class="selected-files-info" id="hwFilesPreview"></div>
+          </div>
+          <button type="submit" class="btn" id="hwSubmitBtn">Házi hozzáadása</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Házi feladatok listája</h2>
+        <ul class="item-list" id="homeworkList"></ul>
+      </div>
+    </section>
+
+    <!-- 4. SZÁMONKÉRÉSEK NÉZET -->
+    <section id="view-szamonkeresek" class="view">
+      <div class="card">
+        <h2>Új számonkérés rögzítése</h2>
+        <div id="examNoClassWarning" class="empty-box" style="display: none;">
+          <p class="item-meta">Még nincs rögzített tanóra az órarendedben. Előbb adj hozzá órákat, hogy tantárgyhoz tudd kötni a számonkérést.</p>
+          <button type="button" class="btn btn-small" onclick="switchView('orarend')">Ugrás az Órarendhez</button>
+        </div>
+        <form id="examForm">
+          <div class="form-row">
+            <div>
+              <label for="examLessonSelect">Tanóra (Tantárgy és nap)</label>
+              <select id="examLessonSelect" required></select>
+            </div>
+            <div>
+              <label for="examCategory">Számonkérés típusa</label>
+              <select id="examCategory" required>
+                <option value="Témazáró">Témazáró</option>
+                <option value="Röpdolgozat">Röpdolgozat</option>
+                <option value="Szóbeli felelet">Szóbeli felelet</option>
+                <option value="Projektmunka">Projektmunka</option>
+              </select>
+            </div>
+            <div>
+              <label for="examDate">Dátum (automatikus)</label>
+              <div class="date-input-group">
+                <input type="date" id="examDate" required />
+                <button type="button" class="btn btn-secondary btn-small" id="examPlusWeekBtn" title="Következő heti órára tolás">+1 hét</button>
+              </div>
+              <div class="date-preview" id="examDatePreview"></div>
+            </div>
+          </div>
+          <div>
+            <label for="examDesc">A számonkérés témája</label>
+            <input type="text" id="examDesc" placeholder="Pl. Newton törvényei és lendületmegmaradás" required />
+          </div>
+          <div class="file-upload-box">
+            <label for="examFilesInput">Tananyagok / mellékletek csatolása (Kép, PDF, DOCX, XLSX, Videó)</label>
+            <input type="file" id="examFilesInput" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,video/*" />
+            <div class="selected-files-info" id="examFilesPreview"></div>
+          </div>
+          <button type="submit" class="btn" id="examSubmitBtn">Számonkérés rögzítése</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Közelgő számonkérések</h2>
+        <ul class="item-list" id="examList"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODÁLIS ABLAK: HÁZI VAGY SZÁMONKÉRÉS ÍRÁSA KIVÁLASZTOTT ÓRÁHOZ -->
+  <div class="modal-backdrop" id="lessonModal">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalLessonTitle">Tantárgy</h3>
+          <div class="modal-sub" id="modalLessonMeta">Nap • Időpont</div>
+        </div>
+        <button type="button" class="delete-btn" id="closeModalBtn" title="Bezárás">✕</button>
+      </div>
+
+      <div class="modal-tabs" id="modalTypeTabs">
+        <button type="button" class="modal-tab-btn active" data-type="hazi">Házi feladat</button>
+        <button type="button" class="modal-tab-btn" data-type="szamonkeres">Számonkérés</button>
+      </div>
+
+      <form id="modalTaskForm">
+        <div id="modalExamCategoryGroup" style="display: none;">
+          <label for="modalExamCategory">Számonkérés típusa</label>
+          <select id="modalExamCategory">
+            <option value="Témazáró">Témazáró</option>
+            <option value="Röpdolgozat">Röpdolgozat</option>
+            <option value="Szóbeli felelet">Szóbeli felelet</option>
+            <option value="Projektmunka">Projektmunka</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="modalDesc" id="modalDescLabel">Feladat leírása</label>
+          <input type="text" id="modalDesc" placeholder="Pl. Munkafüzet 42. oldal 1-3. feladat" required />
+        </div>
+
+        <div>
+          <label for="modalDate">Határidő (automatikusan a következő órára állítva)</label>
+          <div class="date-input-group">
+            <input type="date" id="modalDate" required />
+            <button type="button" class="btn btn-secondary btn-small" id="modalPlusWeekBtn">+1 hét</button>
+          </div>
+          <div class="date-preview" id="modalDatePreview"></div>
+        </div>
+
+        <div class="file-upload-box">
+          <label for="modalFilesInput">Mellékletek (Kép, PDF, DOCX, XLSX, Videó)</label>
+          <input type="file" id="modalFilesInput" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,video/*" />
+          <div class="selected-files-info" id="modalFilesPreview"></div>
+        </div>
+
+        <div class="action-bar">
+          <button type="submit" class="btn" id="modalSubmitBtn">Házi mentése</button>
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">Mégse</button>
+        </div>
+      </form>
+
+      <input type="file" id="quickAttachInput" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,video/*" style="display: none;" />
+
+      <div class="modal-existing" id="modalExistingSection" style="display: none;">
+        <h4>Ehhez a tantárgyhoz rögzített teendők:</h4>
+        <ul class="item-list" id="modalExistingList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. OPCIONÁLIS ALAPÉRTELMEZETT GOOGLE APPS SCRIPT BEÁLLÍTÁSOK
+    // =========================================================================
+    const DEFAULT_SCRIPT_URL = "";
+    const DEFAULT_SECRET_TOKEN = "";
+
+    const STORAGE_KEY = 'tanulasi_tervezo_adatok_v3';
+    const CLOUD_CONFIG_KEY = 'tanulasi_tervezo_drive_cfg_v1';
+    const DAYS = ['Vasárnap', 'Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek', 'Szombat'];
+    const DAY_ORDER = { 'Hétfő': 1, 'Kedd': 2, 'Szerda': 3, 'Csütörtök': 4, 'Péntek': 5, 'Szombat': 6, 'Vasárnap': 7 };
+
+    let scheduleViewMode = 'weekly';
+    let currentMonthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    let isScheduleEditMode = false;
+    let isSyncing = false;
+    let activeModalLesson = null;
+    let activeModalType = 'hazi';
+    let quickAttachTargetTaskId = null;
+
+    function formatLocalDate(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function getRelativeDateStr(daysOffset) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      return formatLocalDate(d);
+    }
+
+    function getNextOccurrenceDateStr(dayName) {
+      const targetDayIndex = DAYS.indexOf(dayName);
+      if (targetDayIndex === -1) return getRelativeDateStr(1);
+
+      const today = new Date();
+      const todayIndex = today.getDay();
+      let diff = targetDayIndex - todayIndex;
+      if (diff <= 0) {
+        diff += 7;
+      }
+      const nextDate = new Date(today);
+      nextDate.setDate(today.getDate() + diff);
+      return formatLocalDate(nextDate);
+    }
+
+    function addDaysToDateStr(dateStr, daysToAdd) {
+      if (!dateStr) return getRelativeDateStr(daysToAdd);
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + daysToAdd);
+      return formatLocalDate(d);
+    }
+
+    function timeToMinutes(timeStr) {
+      const [h, m] = (timeStr || '00:00').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function getCloudConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY) || '{}');
+        return {
+          url: (saved.url || DEFAULT_SCRIPT_URL || '').trim(),
+          token: (saved.token || DEFAULT_SECRET_TOKEN || '').trim()
+        };
+      } catch (e) {
+        return { url: DEFAULT_SCRIPT_URL.trim(), token: DEFAULT_SECRET_TOKEN.trim() };
+      }
+    }
+
+    function isCloudConfigured() {
+      const cfg = getCloudConfig();
+      return Boolean(cfg.url && cfg.token);
+    }
+
+    function loadLocalState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          return {
+            orarend: Array.isArray(parsed.orarend) ? parsed.orarend : [],
+            feladatok: Array.isArray(parsed.feladatok) ? parsed.feladatok : []
+          };
+        } catch (e) {
+          console.error('Hibás helyi adat:', e);
+        }
+      }
+
+      if (isCloudConfigured()) {
+        return { orarend: [], feladatok: [] };
+      }
+
+      return {
+        orarend: [
+          { id: 'o1', nap: 'Hétfő', kezdes: '08:00', vegzes: '08:45', tantargy: 'Matematika', terem: '204' },
+          { id: 'o2', nap: 'Hétfő', kezdes: '08:55', vegzes: '09:40', tantargy: 'Magyar irodalom', terem: '112' },
+          { id: 'o3', nap: 'Szerda', kezdes: '09:50', vegzes: '10:35', tantargy: 'Matematika', terem: '204' }
+        ],
+        feladatok: [
+          {
+            id: 'f1',
+            tipus: 'hazi',
+            tantargy: 'Matematika',
+            oraId: 'o3',
+            oraNap: 'Szerda',
+            leiras: 'Gyűjtemény 124/a, b feladatok',
+            hatarido: getNextOccurrenceDateStr('Szerda'),
+            mellekletek: [],
+            kesz: false
+          }
+        ]
+      };
+    }
+
+    let state = loadLocalState();
+
+    function setSyncBadge(text, type = '') {
+      const el = document.getElementById('syncStatus');
+      el.textContent = text;
+      el.className = 'sync-status' + (type ? ` ${type}` : '');
+    }
+
+    // =========================================================================
+    // 2. GOOGLE DRIVE (APPS SCRIPT) SZINKRONIZÁCIÓ ÉS FÁJLKEZELÉS
+    // =========================================================================
+    async function pushToDrive() {
+      if (!isCloudConfigured()) return;
+      const { url, token } = getCloudConfig();
+
+      try {
+        isSyncing = true;
+        setSyncBadge('Mentés a Drive-ra...', 'cloud-busy');
+        const endpoint = `${url}?token=${encodeURIComponent(token)}`;
+
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(state)
+        });
+
+        const result = await response.json();
+        if (result.error) throw new Error(result.error);
+
+        const timeStr = new Date().toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+        setSyncBadge(`Drive szinkronizálva (${timeStr})`, 'cloud-ok');
+      } catch (err) {
+        console.error('Drive mentési hiba:', err);
+        setSyncBadge(`Drive hiba: ${err.message || 'Sikertelen mentés'}`, 'cloud-err');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pullFromDrive(pushIfCloudEmpty = true) {
+      if (!isCloudConfigured()) {
+        setSyncBadge('Helyi mód');
+        return;
+      }
+      if (isSyncing) return;
+
+      const { url, token } = getCloudConfig();
+
+      try {
+        isSyncing = true;
+        setSyncBadge('Szinkronizálás...', 'cloud-busy');
+        const endpoint = `${url}?token=${encodeURIComponent(token)}&t=${Date.now()}`;
+
+        const response = await fetch(endpoint, { method: 'GET', redirect: 'follow' });
+        const remoteData = await response.json();
+        if (remoteData.error) throw new Error(remoteData.error);
+
+        const remoteSchedule = Array.isArray(remoteData.orarend) ? remoteData.orarend : [];
+        const remoteTasks = Array.isArray(remoteData.feladatok) ? remoteData.feladatok : [];
+        const cloudIsEmpty = remoteSchedule.length === 0 && remoteTasks.length === 0;
+        const localHasData = state.orarend.length > 0 || state.feladatok.length > 0;
+
+        if (cloudIsEmpty && localHasData && pushIfCloudEmpty) {
+          isSyncing = false;
+          await pushToDrive();
+          return;
+        }
+
+        state = { orarend: remoteSchedule, feladatok: remoteTasks };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderAll();
+
+        const timeStr = new Date().toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit' });
+        setSyncBadge(`Drive szinkronizálva (${timeStr})`, 'cloud-ok');
+      } catch (err) {
+        console.error('Drive letöltési hiba:', err);
+        setSyncBadge(`Drive hiba: ${err.message || 'Nem elérhető'}`, 'cloud-err');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      await pushToDrive();
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Fájl olvasási hiba'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadFilesToStorage(fileList) {
+      if (!fileList || fileList.length === 0) return [];
+      const files = Array.from(fileList);
+      const uploaded = [];
+      const cloudReady = isCloudConfigured();
+      const { url, token } = getCloudConfig();
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+
+        if (cloudReady) {
+          if (file.size > 35 * 1024 * 1024) {
+            alert(`A(z) "${file.name}" fájl túl nagy (maximum 35 MB tölthető fel egyszerre).`);
+            continue;
+          }
+
+          setSyncBadge(`Feltöltés (${i + 1}/${files.length}): ${file.name}...`, 'cloud-busy');
+          const dataUrl = await readFileAsDataUrl(file);
+          const base64Data = dataUrl.split(',')[1];
+
+          const response = await fetch(`${url}?token=${encodeURIComponent(token)}`, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'upload',
+              fileName: file.name,
+              mimeType: file.type || 'application/octet-stream',
+              base64Data
+            })
+          });
+
+          const result = await response.json();
+          if (result.error) throw new Error(result.error);
+
+          uploaded.push({
+            id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: result.name || file.name,
+            mimeType: file.type || '',
+            size: file.size,
+            url: result.url,
+            driveFileId: result.fileId
+          });
+        } else {
+          if (file.size > 2 * 1024 * 1024) {
+            alert(`Helyi módban maximum 2 MB-os fájl csatolható ("${file.name}"). Nagyobb fájlokhoz kapcsold be a Google Drive szinkronizációt a Ma fülön!`);
+            continue;
+          }
+          const dataUrl = await readFileAsDataUrl(file);
+          uploaded.push({
+            id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: file.name,
+            mimeType: file.type || '',
+            size: file.size,
+            url: dataUrl
+          });
+        }
+      }
+
+      return uploaded;
+    }
+
+    async function deleteFileFromDrive(driveFileId) {
+      if (!driveFileId || !isCloudConfigured()) return;
+      const { url, token } = getCloudConfig();
+      try {
+        await fetch(`${url}?token=${encodeURIComponent(token)}`, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'deleteFile', fileId: driveFileId })
+        });
+      } catch (err) {
+        console.error('Drive fájl törlési hiba:', err);
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text || '';
+      return div.innerHTML;
+    }
+
+    // =========================================================================
+    // 3. DÁTUM ÉS HÁTRALÉVŐ NAPOK SZÁMÍTÁSA
+    // =========================================================================
+    function getDayDiff(dateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function getDayNameFromDateStr(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      return DAYS[d.getDay()] || '';
+    }
+
+    function getCountdownDetails(dateStr, isDone) {
+      if (isDone) {
+        return { badgeText: 'Kész', cls: 'badge-done', sentence: 'Teljesítve' };
+      }
+      const diff = getDayDiff(dateStr);
+      if (diff < 0) {
+        const past = Math.abs(diff);
+        return {
+          badgeText: `${past} napja lejárt`,
+          cls: 'badge-urgent',
+          sentence: `${past} napja lejárt a határidő`
+        };
+      }
+      if (diff === 0) {
+        return { badgeText: 'Ma!', cls: 'badge-urgent', sentence: 'Ma van a határidő!' };
+      }
+      if (diff === 1) {
+        return { badgeText: 'Még 1 nap', cls: 'badge-soon', sentence: 'Még 1 nap van a határidőig (Holnap)' };
+      }
+      if (diff <= 4) {
+        return { badgeText: `Még ${diff} nap`, cls: 'badge-soon', sentence: `Még ${diff} nap van a határidőig` };
+      }
+      return { badgeText: `Még ${diff} nap`, cls: 'badge-normal', sentence: `Még ${diff} nap van a határidőig` };
+    }
+
+    function updateDatePreview(dateInputId, previewElId) {
+      const val = document.getElementById(dateInputId).value;
+      const previewEl = document.getElementById(previewElId);
+      if (!val) {
+        previewEl.textContent = '';
+        return;
+      }
+      const dayName = getDayNameFromDateStr(val);
+      const info = getCountdownDetails(val, false);
+      previewEl.textContent = `${dayName} • ${info.sentence}`;
+    }
+
+    function getFileIcon(fileName, mimeType) {
+      const lower = (fileName || '').toLowerCase();
+      const mime = (mimeType || '').toLowerCase();
+      if (mime.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|bmp|heic)$/.test(lower)) return '🖼️';
+      if (mime === 'application/pdf' || lower.endsWith('.pdf')) return '📄';
+      if (mime.includes('word') || /\.(doc|docx)$/.test(lower)) return '📝';
+      if (mime.includes('sheet') || mime.includes('excel') || /\.(xls|xlsx|csv)$/.test(lower)) return '📊';
+      if (mime.startsWith('video/') || /\.(mp4|mov|avi|mkv|webm|3gp)$/.test(lower)) return '🎬';
+      return '📎';
+    }
+
+    function bindFilePreview(inputId, previewId) {
+      const input = document.getElementById(inputId);
+      const preview = document.getElementById(previewId);
+      if (!input || !preview) return;
+      input.addEventListener('change', () => {
+        const count = input.files ? input.files.length : 0;
+        if (count === 0) {
+          preview.textContent = '';
+        } else {
+          const names = Array.from(input.files).map(f => f.name).join(', ');
+          preview.textContent = `${count} fájl kiválasztva: ${names}`;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. MEGJELENÍTÉS (RENDER)
+    // =========================================================================
+    function renderHeaderDate() {
+      const now = new Date();
+      const dayName = DAYS[now.getDay()];
+      const formatted = now.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' });
+      document.getElementById('currentDateDisplay').textContent = `${formatted} (${dayName})`;
+    }
+
+    function renderLessonItemHtml(c, showDeleteBtn = false) {
+      return `
+        <li class="item clickable-lesson" onclick="openLessonModal('${c.id}')" title="Kattints a házi vagy számonkérés rögzítéséhez">
+          <div>
+            <div class="item-title">${escapeHtml(c.tantargy)}</div>
+            <div class="item-meta">${escapeHtml(c.kezdes)} – ${escapeHtml(c.vegzes)}${c.terem ? ' • ' + escapeHtml(c.terem) : ''}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="lesson-action-hint">+ Házi / Dolgozat</span>
+            ${showDeleteBtn ? `<button type="button" class="delete-btn" onclick="event.stopPropagation(); deleteSchedule('${c.id}')" title="Óra törlése">✕</button>` : ''}
+          </div>
+        </li>
+      `;
+    }
+
+    function renderDashboard() {
+      const now = new Date();
+      const todayIndex = now.getDay();
+      const targetDay = (todayIndex === 0 || todayIndex === 6) ? 'Hétfő' : DAYS[todayIndex];
+      document.getElementById('todayScheduleTitle').textContent =
+        (todayIndex === 0 || todayIndex === 6) ? 'Hétfői órák (hétvégi előnézet)' : `Mai órák (${targetDay})`;
+
+      const todayClasses = state.orarend
+        .filter(item => item.nap === targetDay)
+        .sort((a, b) => timeToMinutes(a.kezdes) - timeToMinutes(b.kezdes));
+
+      const todayListEl = document.getElementById('todayScheduleList');
+      todayListEl.innerHTML = todayClasses.length
+        ? todayClasses.map(c => renderLessonItemHtml(c, false)).join('')
+        : '<li class="empty-msg">Nincs rögzített óra erre a napra.</li>';
+
+      const upcoming = state.feladatok
+        .filter(f => !f.kesz && getDayDiff(f.hatarido) <= 7)
+        .sort((a, b) => a.hatarido.localeCompare(b.hatarido));
+
+      const upcomingListEl = document.getElementById('upcomingTasksList');
+      upcomingListEl.innerHTML = upcoming.length
+        ? upcoming.map(f => renderTaskItemHtml(f, true)).join('')
+        : '<li class="empty-msg">Nincs sürgős teendő a következő 7 napban.</li>';
+    }
+
+    function renderWeeklySchedule() {
+      const weekdays = ['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek'];
+      const todayName = DAYS[new Date().getDay()];
+      const containerEl = document.getElementById('scheduleWeeklyContainer');
+
+      const weekClasses = state.orarend
+        .filter(item => weekdays.includes(item.nap))
+        .sort((a, b) => timeToMinutes(a.kezdes) - timeToMinutes(b.kezdes));
+
+      if (weekClasses.length === 0) {
+        containerEl.innerHTML = '<div class="empty-msg">Még nincs rögzített tanóra. Kattints az „Órarend szerkesztése” gombra az órák felviteléhez!</div>';
+        return;
+      }
+
+      const rows = [];
+      weekClasses.forEach(c => {
+        const mins = timeToMinutes(c.kezdes);
+        let targetRow = rows.find(r => Math.abs(r.anchorMins - mins) <= 10 && !r.days[c.nap]);
+        if (!targetRow) {
+          targetRow = { anchorMins: mins, start: c.kezdes, end: c.vegzes, days: {} };
+          rows.push(targetRow);
+        }
+        targetRow.days[c.nap] = c;
+      });
+
+      rows.sort((a, b) => a.anchorMins - b.anchorMins);
+
+      const headerHtml = `
+        <div class="week-corner-head">Idősáv</div>
+        ${weekdays.map(day => {
+          const isToday = day === todayName;
+          return `
+            <div class="week-day-header ${isToday ? 'today-col' : ''}">
+              <span>${day}</span>
+              ${isToday ? '<span class="badge badge-normal">Ma</span>' : ''}
+            </div>
+          `;
+        }).join('')}
+      `;
+
+      const rowsHtml = rows.map(row => {
+        const timeCell = `
+          <div class="week-time-cell">
+            <span>${escapeHtml(row.start)}</span>
+            <span style="font-weight:400; font-size:0.72rem;">–</span>
+            <span>${escapeHtml(row.end)}</span>
+          </div>
+        `;
+
+        const dayCells = weekdays.map(day => {
+          const isToday = day === todayName;
+          const c = row.days[day];
+
+          if (!c) {
+            return `
+              <div class="week-slot-cell ${isToday ? 'today-col' : ''}">
+                <div class="week-empty-slot">—</div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="week-slot-cell ${isToday ? 'today-col' : ''}">
+              <div class="week-lesson-card" onclick="openLessonModal('${c.id}')" title="Kattints a házi vagy számonkérés rögzítéséhez">
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                    <span class="week-lesson-time">${escapeHtml(c.kezdes)} – ${escapeHtml(c.vegzes)}</span>
+                    ${isScheduleEditMode ? `<button type="button" class="delete-btn" style="padding:0 4px; font-size:0.9rem;" onclick="event.stopPropagation(); deleteSchedule('${c.id}')" title="Óra törlése">✕</button>` : ''}
+                  </div>
+                  <div class="week-lesson-subj">${escapeHtml(c.tantargy)}</div>
+                </div>
+                ${c.terem ? `<div class="week-lesson-room">${escapeHtml(c.terem)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return timeCell + dayCells;
+      }).join('');
+
+      containerEl.innerHTML = `
+        <div class="weekly-scroll-wrap">
+          <div class="weekly-grid">
+            ${headerHtml}
+            ${rowsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMonthlySchedule() {
+      const year = currentMonthCursor.getFullYear();
+      const month = currentMonthCursor.getMonth();
+      const monthLabel = currentMonthCursor.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long' });
+      document.getElementById('monthTitleDisplay').textContent = monthLabel;
+
+      const firstDayOfMonth = new Date(year, month, 1);
+      const lastDayOfMonth = new Date(year, month + 1, 0);
+      const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
+      const totalDays = lastDayOfMonth.getDate();
+      const totalCells = Math.ceil((startOffset + totalDays) / 7) * 7;
+
+      const todayStr = formatLocalDate(new Date());
+      const headers = ['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek', 'Szombat', 'Vasárnap']
+        .map(h => `<div class="month-weekday-head">${h}</div>`)
+        .join('');
+
+      let cellsHtml = '';
+      for (let i = 0; i < totalCells; i++) {
+        const cellDate = new Date(year, month, 1 - startOffset + i);
+        const dateStr = formatLocalDate(cellDate);
+        const isCurrentMonth = cellDate.getMonth() === month;
+        const isToday = dateStr === todayStr;
+        const dayName = DAYS[cellDate.getDay()];
+
+        const dayLessons = state.orarend
+          .filter(c => c.nap === dayName)
+          .sort((a, b) => timeToMinutes(a.kezdes) - timeToMinutes(b.kezdes));
+
+        const dayTasks = state.feladatok.filter(f => f.hatarido === dateStr);
+
+        const lessonsHtml = dayLessons.map(c => `
+          <div class="month-pill month-pill-lesson" onclick="openLessonModal('${c.id}', '${dateStr}')" title="${escapeHtml(c.kezdes)} ${escapeHtml(c.tantargy)} – Kattints a rögzítéshez">
+            <strong>${escapeHtml(c.kezdes)}</strong> ${escapeHtml(c.tantargy)}
+          </div>
+        `).join('');
+
+        const tasksHtml = dayTasks.map(f => {
+          const isExam = f.tipus === 'szamonkeres';
+          const label = isExam ? `${f.kategoria || 'Dolgozat'}: ${f.tantargy}` : `Házi: ${f.tantargy}`;
+          return `
+            <div class="month-pill ${isExam ? 'month-pill-exam' : 'month-pill-hw'} ${f.kesz ? 'done' : ''}" title="${escapeHtml(label)} – ${escapeHtml(f.leiras)}">
+              ${escapeHtml(label)}
+            </div>
+          `;
+        }).join('');
+
+        cellsHtml += `
+          <div class="month-cell ${isCurrentMonth ? '' : 'other-month'} ${isToday ? 'today-cell' : ''}">
+            <div class="month-day-num">${cellDate.getDate()}.</div>
+            ${lessonsHtml}
+            ${tasksHtml}
+          </div>
+        `;
+      }
+
+      document.getElementById('monthlyGrid').innerHTML = headers + cellsHtml;
+    }
+
+    function renderSchedule() {
+      const isWeekly = scheduleViewMode === 'weekly';
+      document.getElementById('scheduleWeeklyContainer').style.display = isWeekly ? 'block' : 'none';
+      document.getElementById('scheduleMonthlyContainer').style.display = isWeekly ? 'none' : 'block';
+      document.getElementById('scheduleCardHeading').textContent = isWeekly ? 'Heti órarend' : 'Havi órarend és határidők';
+
+      if (isWeekly) {
+        renderWeeklySchedule();
+      } else {
+        renderMonthlySchedule();
+      }
+    }
+
+    function renderTaskItemHtml(f, showTypePrefix = false) {
+      const countdown = getCountdownDetails(f.hatarido, f.kesz);
+      const isExam = f.tipus === 'szamonkeres';
+      const examTypeLabel = isExam ? (f.kategoria || 'Számonkérés') : '';
+      const prefix = (!isExam && showTypePrefix) ? '[Házi] ' : '';
+      const dayName = getDayNameFromDateStr(f.hatarido);
+      const attachments = Array.isArray(f.mellekletek) ? f.mellekletek : [];
+
+      const attachmentsHtml = attachments.map(att => {
+        const icon = getFileIcon(att.name, att.mimeType);
+        const isLocalData = (att.url || '').startsWith('data:');
+        const linkAttrs = isLocalData
+          ? `href="${att.url}" download="${escapeHtml(att.name)}"`
+          : `href="${escapeHtml(att.url)}" target="_blank" rel="noopener noreferrer"`;
+
+        return `
+          <span style="display:inline-flex; align-items:center;">
+            <a ${linkAttrs} class="att-chip" title="${escapeHtml(att.name)} megnyitása">
+              <span>${icon}</span>
+              <span class="att-chip-name">${escapeHtml(att.name)}</span>
+            </a>
+            <button type="button" class="att-remove-btn" onclick="removeAttachment('${f.id}', '${att.id}')" title="Melléklet eltávolítása">×</button>
+          </span>
+        `;
+      }).join('');
+
+      return `
+        <li class="item ${isExam ? 'exam' : ''} ${f.kesz ? 'done' : ''}">
+          <div class="item-main">
+            <input type="checkbox" ${f.kesz ? 'checked' : ''} onchange="toggleTask('${f.id}')" />
+            <div style="flex:1; min-width:0;">
+              <div class="item-title">
+                ${isExam ? `<span class="type-pill">${escapeHtml(examTypeLabel)}</span>` : ''}
+                <span>${prefix}${escapeHtml(f.tantargy)}: ${escapeHtml(f.leiras)}</span>
+              </div>
+              <div class="item-meta">
+                Határidő: ${escapeHtml(f.hatarido)} (${dayName}) • <span class="days-left-text">${countdown.sentence}</span>
+              </div>
+              <div class="att-list">
+                ${attachmentsHtml}
+                <button type="button" class="att-add-btn" onclick="triggerQuickAttach('${f.id}')" title="Kép, dokumentum vagy videó csatolása">+ Melléklet</button>
+              </div>
+            </div>
+          </div>
+          <span class="badge ${countdown.cls}">${countdown.badgeText}</span>
+          <button type="button" class="delete-btn" onclick="deleteTask('${f.id}')" title="Törlés">✕</button>
+        </li>
+      `;
+    }
+
+    function getSortedLessons() {
+      return [...state.orarend].sort((a, b) => {
+        const dayDiff = (DAY_ORDER[a.nap] || 99) - (DAY_ORDER[b.nap] || 99);
+        if (dayDiff !== 0) return dayDiff;
+        return timeToMinutes(a.kezdes) - timeToMinutes(b.kezdes);
+      });
+    }
+
+    function populateLessonSelects() {
+      const sorted = getSortedLessons();
+      const hasClasses = sorted.length > 0;
+
+      document.getElementById('hwNoClassWarning').style.display = hasClasses ? 'none' : 'grid';
+      document.getElementById('homeworkForm').style.display = hasClasses ? 'grid' : 'none';
+
+      document.getElementById('examNoClassWarning').style.display = hasClasses ? 'none' : 'grid';
+      document.getElementById('examForm').style.display = hasClasses ? 'grid' : 'none';
+
+      if (!hasClasses) return;
+
+      const optionsHtml = sorted.map(c =>
+        `<option value="${c.id}">${escapeHtml(c.tantargy)} — ${escapeHtml(c.nap)} (${escapeHtml(c.kezdes)})</option>`
+      ).join('');
+
+      const hwSelect = document.getElementById('hwLessonSelect');
+      const prevHwVal = hwSelect.value;
+      hwSelect.innerHTML = optionsHtml;
+      if (sorted.some(c => c.id === prevHwVal)) hwSelect.value = prevHwVal;
+
+      const examSelect = document.getElementById('examLessonSelect');
+      const prevExamVal = examSelect.value;
+      examSelect.innerHTML = optionsHtml;
+      if (sorted.some(c => c.id === prevExamVal)) examSelect.value = prevExamVal;
+
+      syncDateFromSelect('hwLessonSelect', 'hwDate', 'hwDatePreview');
+      syncDateFromSelect('examLessonSelect', 'examDate', 'examDatePreview');
+    }
+
+    function syncDateFromSelect(selectId, dateInputId, previewId) {
+      const lessonId = document.getElementById(selectId).value;
+      const lesson = state.orarend.find(c => c.id === lessonId);
+      if (lesson) {
+        document.getElementById(dateInputId).value = getNextOccurrenceDateStr(lesson.nap);
+        updateDatePreview(dateInputId, previewId);
+      }
+    }
+
+    function renderTasks() {
+      const homeworks = state.feladatok
+        .filter(f => f.tipus === 'hazi')
+        .sort((a, b) => Number(a.kesz) - Number(b.kesz) || a.hatarido.localeCompare(b.hatarido));
+
+      const hwEl = document.getElementById('homeworkList');
+      hwEl.innerHTML = homeworks.length
+        ? homeworks.map(f => renderTaskItemHtml(f)).join('')
+        : '<li class="empty-msg">Nincs rögzített házi feladat.</li>';
+
+      const exams = state.feladatok
+        .filter(f => f.tipus === 'szamonkeres')
+        .sort((a, b) => Number(a.kesz) - Number(b.kesz) || a.hatarido.localeCompare(b.hatarido));
+
+      const examEl = document.getElementById('examList');
+      examEl.innerHTML = exams.length
+        ? exams.map(f => renderTaskItemHtml(f)).join('')
+        : '<li class="empty-msg">Nincs rögzített számonkérés.</li>';
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderSchedule();
+      populateLessonSelects();
+      renderTasks();
+      if (activeModalLesson) {
+        renderModalExistingTasks();
+      }
+    }
+
+    // =========================================================================
+    // 5. MODÁLIS ABLAK LOGIKA (ÓRÁRA KATTINTÁS)
+    // =========================================================================
+    function setModalType(type) {
+      activeModalType = type;
+      document.querySelectorAll('#modalTypeTabs .modal-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.type === type);
+      });
+
+      const isExam = type === 'szamonkeres';
+      document.getElementById('modalExamCategoryGroup').style.display = isExam ? 'block' : 'none';
+      document.getElementById('modalDescLabel').textContent = isExam ? 'A számonkérés témája' : 'Házi feladat leírása';
+      document.getElementById('modalDesc').placeholder = isExam
+        ? 'Pl. Másodfokú egyenletek megoldóképlete'
+        : 'Pl. Munkafüzet 42. oldal 1-4. feladat';
+      document.getElementById('modalSubmitBtn').textContent = isExam ? 'Számonkérés mentése' : 'Házi mentése';
+    }
+
+    function renderModalExistingTasks() {
+      if (!activeModalLesson) return;
+      const related = state.feladatok
+        .filter(f => f.tantargy.toLowerCase() === activeModalLesson.tantargy.toLowerCase())
+        .sort((a, b) => Number(a.kesz) - Number(b.kesz) || a.hatarido.localeCompare(b.hatarido));
+
+      const section = document.getElementById('modalExistingSection');
+      const list = document.getElementById('modalExistingList');
+      if (related.length === 0) {
+        section.style.display = 'none';
+        return;
+      }
+      section.style.display = 'block';
+      list.innerHTML = related.map(f => renderTaskItemHtml(f, true)).join('');
+    }
+
+    window.openLessonModal = function(lessonId, presetDateStr = null) {
+      const lesson = state.orarend.find(c => c.id === lessonId);
+      if (!lesson) return;
+
+      activeModalLesson = lesson;
+      document.getElementById('modalLessonTitle').textContent = lesson.tantargy;
+      document.getElementById('modalLessonMeta').textContent =
+        `${lesson.nap} • ${lesson.kezdes} – ${lesson.vegzes}${lesson.terem ? ' • ' + lesson.terem : ''}`;
+
+      document.getElementById('modalTaskForm').reset();
+      document.getElementById('modalFilesPreview').textContent = '';
+      setModalType('hazi');
+
+      document.getElementById('modalDate').value = presetDateStr || getNextOccurrenceDateStr(lesson.nap);
+      updateDatePreview('modalDate', 'modalDatePreview');
+      renderModalExistingTasks();
+
+      document.getElementById('lessonModal').classList.add('open');
+      setTimeout(() => document.getElementById('modalDesc').focus(), 50);
+    };
+
+    function closeLessonModal() {
+      activeModalLesson = null;
+      document.getElementById('lessonModal').classList.remove('open');
+    }
+
+    document.getElementById('modalTypeTabs').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('modal-tab-btn')) return;
+      setModalType(e.target.dataset.type);
+    });
+
+    document.getElementById('modalDate').addEventListener('change', () => {
+      updateDatePreview('modalDate', 'modalDatePreview');
+    });
+
+    document.getElementById('modalPlusWeekBtn').addEventListener('click', () => {
+      const input = document.getElementById('modalDate');
+      input.value = addDaysToDateStr(input.value, 7);
+      updateDatePreview('modalDate', 'modalDatePreview');
+    });
+
+    document.getElementById('modalTaskForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeModalLesson) return;
+
+      const submitBtn = document.getElementById('modalSubmitBtn');
+      const fileInput = document.getElementById('modalFilesInput');
+      const originalBtnText = submitBtn.textContent;
+
+      try {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Mentés és feltöltés...';
+
+        const attachments = await uploadFilesToStorage(fileInput.files);
+
+        const newTask = {
+          id: 'f_' + Date.now(),
+          tipus: activeModalType,
+          tantargy: activeModalLesson.tantargy,
+          oraId: activeModalLesson.id,
+          oraNap: activeModalLesson.nap,
+          hatarido: document.getElementById('modalDate').value,
+          leiras: document.getElementById('modalDesc').value.trim(),
+          mellekletek: attachments,
+          kesz: false
+        };
+
+        if (activeModalType === 'szamonkeres') {
+          newTask.kategoria = document.getElementById('modalExamCategory').value;
+        }
+
+        state.feladatok.push(newTask);
+        fileInput.value = '';
+        document.getElementById('modalFilesPreview').textContent = '';
+        closeLessonModal();
+        await saveState();
+      } catch (err) {
+        alert('Hiba a melléklet feltöltésekor: ' + (err.message || err));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalBtnText;
+      }
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', closeLessonModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeLessonModal);
+    document.getElementById('lessonModal').addEventListener('click', (e) => {
+      if (e.target.id === 'lessonModal') closeLessonModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activeModalLesson) closeLessonModal();
+    });
+
+    // =========================================================================
+    // 6. EGYÉB ESEMÉNYKEZELŐK
+    // =========================================================================
+    function setScheduleEditMode(enabled) {
+      isScheduleEditMode = enabled;
+      const editCard = document.getElementById('scheduleEditCard');
+      const toggleBtn = document.getElementById('toggleScheduleEditBtn');
+      if (editCard) editCard.style.display = enabled ? 'block' : 'none';
+      if (toggleBtn) {
+        toggleBtn.textContent = enabled ? 'Szerkesztés befejezése' : 'Órarend szerkesztése';
+        toggleBtn.classList.toggle('btn-secondary', !enabled);
+      }
+      renderSchedule();
+    }
+
+    document.getElementById('toggleScheduleEditBtn').addEventListener('click', () => {
+      setScheduleEditMode(!isScheduleEditMode);
+    });
+
+    window.switchView = function(targetView) {
+      if (targetView !== 'orarend' && isScheduleEditMode) {
+        setScheduleEditMode(false);
+      } else if (targetView === 'orarend' && state.orarend.length === 0) {
+        setScheduleEditMode(true);
+      }
+      document.querySelectorAll('#mainNav button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === targetView);
+      });
+      document.querySelectorAll('.view').forEach(sec => sec.classList.remove('active'));
+      document.getElementById(`view-${targetView}`).classList.add('active');
+    };
+
+    document.getElementById('mainNav').addEventListener('click', (e) => {
+      if (e.target.tagName !== 'BUTTON') return;
+      switchView(e.target.dataset.view);
+    });
+
+    document.getElementById('scheduleModeSwitch').addEventListener('click', (e) => {
+      if (e.target.tagName !== 'BUTTON') return;
+      scheduleViewMode = e.target.dataset.mode;
+      document.querySelectorAll('#scheduleModeSwitch button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === scheduleViewMode);
+      });
+      renderSchedule();
+    });
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+      currentMonthCursor = new Date(currentMonthCursor.getFullYear(), currentMonthCursor.getMonth() - 1, 1);
+      renderMonthlySchedule();
+    });
+
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+      currentMonthCursor = new Date(currentMonthCursor.getFullYear(), currentMonthCursor.getMonth() + 1, 1);
+      renderMonthlySchedule();
+    });
+
+    document.getElementById('todayMonthBtn').addEventListener('click', () => {
+      const now = new Date();
+      currentMonthCursor = new Date(now.getFullYear(), now.getMonth(), 1);
+      renderMonthlySchedule();
+    });
+
+    document.getElementById('scheduleForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nap = document.getElementById('schedDay').value;
+      state.orarend.push({
+        id: 'o_' + Date.now(),
+        nap,
+        kezdes: document.getElementById('schedStart').value,
+        vegzes: document.getElementById('schedEnd').value,
+        tantargy: document.getElementById('schedSubject').value.trim(),
+        terem: document.getElementById('schedRoom').value.trim()
+      });
+
+      e.target.reset();
+      document.getElementById('schedDay').value = nap;
+      document.getElementById('schedStart').value = '08:00';
+      document.getElementById('schedEnd').value = '08:45';
+      saveState();
+    });
+
+    // Házik fül űrlap eseményei
+    document.getElementById('hwLessonSelect').addEventListener('change', () => {
+      syncDateFromSelect('hwLessonSelect', 'hwDate', 'hwDatePreview');
+    });
+    document.getElementById('hwDate').addEventListener('change', () => {
+      updateDatePreview('hwDate', 'hwDatePreview');
+    });
+    document.getElementById('hwPlusWeekBtn').addEventListener('click', () => {
+      const input = document.getElementById('hwDate');
+      input.value = addDaysToDateStr(input.value, 7);
+      updateDatePreview('hwDate', 'hwDatePreview');
+    });
+    document.getElementById('homeworkForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const lessonId = document.getElementById('hwLessonSelect').value;
+      const lesson = state.orarend.find(c => c.id === lessonId);
+      if (!lesson) return;
+
+      const submitBtn = document.getElementById('hwSubmitBtn');
+      const fileInput = document.getElementById('hwFilesInput');
+
+      try {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Mentés és feltöltés...';
+
+        const attachments = await uploadFilesToStorage(fileInput.files);
+
+        state.feladatok.push({
+          id: 'f_' + Date.now(),
+          tipus: 'hazi',
+          tantargy: lesson.tantargy,
+          oraId: lesson.id,
+          oraNap: lesson.nap,
+          hatarido: document.getElementById('hwDate').value,
+          leiras: document.getElementById('hwDesc').value.trim(),
+          mellekletek: attachments,
+          kesz: false
+        });
+        document.getElementById('hwDesc').value = '';
+        fileInput.value = '';
+        document.getElementById('hwFilesPreview').textContent = '';
+        syncDateFromSelect('hwLessonSelect', 'hwDate', 'hwDatePreview');
+        await saveState();
+      } catch (err) {
+        alert('Hiba a melléklet feltöltésekor: ' + (err.message || err));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Házi hozzáadása';
+      }
+    });
+
+    // Számonkérések fül űrlap eseményei
+    document.getElementById('examLessonSelect').addEventListener('change', () => {
+      syncDateFromSelect('examLessonSelect', 'examDate', 'examDatePreview');
+    });
+    document.getElementById('examDate').addEventListener('change', () => {
+      updateDatePreview('examDate', 'examDatePreview');
+    });
+    document.getElementById('examPlusWeekBtn').addEventListener('click', () => {
+      const input = document.getElementById('examDate');
+      input.value = addDaysToDateStr(input.value, 7);
+      updateDatePreview('examDate', 'examDatePreview');
+    });
+    document.getElementById('examForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const lessonId = document.getElementById('examLessonSelect').value;
+      const lesson = state.orarend.find(c => c.id === lessonId);
+      if (!lesson) return;
+
+      const submitBtn = document.getElementById('examSubmitBtn');
+      const fileInput = document.getElementById('examFilesInput');
+
+      try {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Mentés és feltöltés...';
+
+        const attachments = await uploadFilesToStorage(fileInput.files);
+
+        state.feladatok.push({
+          id: 'f_' + Date.now(),
+          tipus: 'szamonkeres',
+          tantargy: lesson.tantargy,
+          oraId: lesson.id,
+          oraNap: lesson.nap,
+          kategoria: document.getElementById('examCategory').value,
+          hatarido: document.getElementById('examDate').value,
+          leiras: document.getElementById('examDesc').value.trim(),
+          mellekletek: attachments,
+          kesz: false
+        });
+        document.getElementById('examDesc').value = '';
+        fileInput.value = '';
+        document.getElementById('examFilesPreview').textContent = '';
+        syncDateFromSelect('examLessonSelect', 'examDate', 'examDatePreview');
+        await saveState();
+      } catch (err) {
+        alert('Hiba a melléklet feltöltésekor: ' + (err.message || err));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Számonkérés rögzítése';
+      }
+    });
+
+    // Utólagos melléklet csatolása meglévő feladathoz
+    window.triggerQuickAttach = function(taskId) {
+      quickAttachTargetTaskId = taskId;
+      const input = document.getElementById('quickAttachInput');
+      input.value = '';
+      input.click();
+    };
+
+    document.getElementById('quickAttachInput').addEventListener('change', async (e) => {
+      if (!quickAttachTargetTaskId || !e.target.files || e.target.files.length === 0) return;
+      const task = state.feladatok.find(f => f.id === quickAttachTargetTaskId);
+      if (!task) return;
+
+      try {
+        const newFiles = await uploadFilesToStorage(e.target.files);
+        if (!Array.isArray(task.mellekletek)) task.mellekletek = [];
+        task.mellekletek.push(...newFiles);
+        await saveState();
+      } catch (err) {
+        alert('Hiba a melléklet csatolásakor: ' + (err.message || err));
+      } finally {
+        quickAttachTargetTaskId = null;
+        e.target.value = '';
+      }
+    });
+
+    window.removeAttachment = async function(taskId, attId) {
+      const task = state.feladatok.find(f => f.id === taskId);
+      if (!task || !Array.isArray(task.mellekletek)) return;
+      const att = task.mellekletek.find(a => a.id === attId);
+      if (!att || !confirm(`Eltávolítod a mellékletet: ${att.name}?`)) return;
+
+      task.mellekletek = task.mellekletek.filter(a => a.id !== attId);
+      if (att.driveFileId) {
+        deleteFileFromDrive(att.driveFileId);
+      }
+      await saveState();
+    };
+
+    window.deleteSchedule = function(id) {
+      const lesson = state.orarend.find(item => item.id === id);
+      const name = lesson ? `${lesson.nap} – ${lesson.tantargy} (${lesson.kezdes})` : 'ezt az órát';
+      if (!confirm(`Biztosan törlöd az órarendből: ${name}?`)) return;
+      state.orarend = state.orarend.filter(item => item.id !== id);
+      saveState();
+    };
+
+    window.toggleTask = function(id) {
+      const task = state.feladatok.find(f => f.id === id);
+      if (task) {
+        task.kesz = !task.kesz;
+        saveState();
+      }
+    };
+
+    window.deleteTask = function(id) {
+      const task = state.feladatok.find(f => f.id === id);
+      if (task && Array.isArray(task.mellekletek)) {
+        task.mellekletek.forEach(att => {
+          if (att.driveFileId) deleteFileFromDrive(att.driveFileId);
+        });
+      }
+      state.feladatok = state.feladatok.filter(f => f.id !== id);
+      saveState();
+    };
+
+    // Google Drive kapcsolat kezelése
+    document.getElementById('cloudConfigForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('scriptUrlInput').value.trim();
+      const token = document.getElementById('secretTokenInput').value.trim();
+      if (!url || !token) {
+        alert('Add meg mindkét mezőt (URL és titkos token)!');
+        return;
+      }
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify({ url, token }));
+      await pullFromDrive(true);
+    });
+
+    document.getElementById('disconnectCloudBtn').addEventListener('click', () => {
+      localStorage.removeItem(CLOUD_CONFIG_KEY);
+      document.getElementById('scriptUrlInput').value = DEFAULT_SCRIPT_URL;
+      document.getElementById('secretTokenInput').value = DEFAULT_SECRET_TOKEN;
+      setSyncBadge(isCloudConfigured() ? 'Alapértelmezett Drive' : 'Helyi mód');
+    });
+
+    document.getElementById('manualSyncBtn').addEventListener('click', () => {
+      if (!isCloudConfigured()) {
+        alert('Előbb add meg a Google Apps Script URL-t és a tokent!');
+        return;
+      }
+      pullFromDrive(false);
+    });
+
+    // JSON Export / Import / Törlés
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tanulasi_tervezo_${formatLocalDate(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        try {
+          const imported = JSON.parse(event.target.result);
+          if (Array.isArray(imported.orarend) && Array.isArray(imported.feladatok)) {
+            state = imported;
+            await saveState();
+            alert('Az adatok sikeresen betöltve!');
+          } else {
+            alert('Érvénytelen fájlformátum.');
+          }
+        } catch (err) {
+          alert('Nem sikerült beolvasni a fájlt.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('clearAllBtn').addEventListener('click', () => {
+      if (confirm('Biztosan törlöd az összes órát, házit és számonkérést?')) {
+        state = { orarend: [], feladatok: [] };
+        saveState();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isCloudConfigured()) {
+        pullFromDrive(false);
+      }
+    });
+
+    // --- INDÍTÁS ---
+    bindFilePreview('hwFilesInput', 'hwFilesPreview');
+    bindFilePreview('examFilesInput', 'examFilesPreview');
+    bindFilePreview('modalFilesInput', 'modalFilesPreview');
+
+    const initialCfg = getCloudConfig();
+    document.getElementById('scriptUrlInput').value = initialCfg.url;
+    document.getElementById('secretTokenInput').value = initialCfg.token;
+
+    renderHeaderDate();
+    renderAll();
+
+    if (isCloudConfigured()) {
+      pullFromDrive(true);
+    }
+  </script>
+</body>
+</html>
