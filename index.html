@@ -394,6 +394,34 @@
       margin-top: 4px;
     }
 
+    .lesson-task-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .lesson-icon-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 5px;
+      line-height: 1.2;
+    }
+
+    .lesson-icon-hw {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .lesson-icon-exam {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
     /* Havi nézet (naptár rács) */
     .month-nav {
       display: flex;
@@ -1536,11 +1564,51 @@
       document.getElementById('currentDateDisplay').textContent = `${formatted} (${dayName})`;
     }
 
+    function getLessonTaskIndicators(lesson) {
+      const activeTasks = state.feladatok.filter(f => {
+        if (f.kesz) return false;
+        if (f.oraId) return f.oraId === lesson.id;
+        return f.tantargy.toLowerCase() === lesson.tantargy.toLowerCase() &&
+               (!f.oraNap || f.oraNap === lesson.nap);
+      });
+
+      const homeworks = activeTasks.filter(f => f.tipus === 'hazi');
+      const exams = activeTasks.filter(f => f.tipus === 'szamonkeres');
+
+      if (homeworks.length === 0 && exams.length === 0) {
+        return { badgesHtml: '', tooltip: 'Kattints a házi vagy számonkérés rögzítéséhez' };
+      }
+
+      const tooltipParts = [];
+      let badges = '';
+
+      if (exams.length > 0) {
+        const examDetails = exams.map(e => `${e.kategoria || 'Számonkérés'}: ${e.leiras} (${e.hatarido})`).join('; ');
+        tooltipParts.push(`❗ ${examDetails}`);
+        badges += `<span class="lesson-icon-pill lesson-icon-exam" title="${escapeHtml(examDetails)}">❗${exams.length > 1 ? exams.length : ''}</span>`;
+      }
+
+      if (homeworks.length > 0) {
+        const hwDetails = homeworks.map(h => `Házi: ${h.leiras} (${h.hatarido})`).join('; ');
+        tooltipParts.push(`📝 ${hwDetails}`);
+        badges += `<span class="lesson-icon-pill lesson-icon-hw" title="${escapeHtml(hwDetails)}">📝${homeworks.length > 1 ? homeworks.length : ''}</span>`;
+      }
+
+      return {
+        badgesHtml: `<span class="lesson-task-icons">${badges}</span>`,
+        tooltip: tooltipParts.join(' | ')
+      };
+    }
+
     function renderLessonItemHtml(c, showDeleteBtn = false) {
+      const indicators = getLessonTaskIndicators(c);
       return `
-        <li class="item clickable-lesson" onclick="openLessonModal('${c.id}')" title="Kattints a házi vagy számonkérés rögzítéséhez">
+        <li class="item clickable-lesson" onclick="openLessonModal('${c.id}')" title="${escapeHtml(indicators.tooltip)}">
           <div>
-            <div class="item-title">${escapeHtml(c.tantargy)}</div>
+            <div class="item-title">
+              <span>${escapeHtml(c.tantargy)}</span>
+              ${indicators.badgesHtml}
+            </div>
             <div class="item-meta">${escapeHtml(c.kezdes)} – ${escapeHtml(c.vegzes)}${c.terem ? ' • ' + escapeHtml(c.terem) : ''}</div>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
@@ -1638,13 +1706,18 @@
             `;
           }
 
+const indicators = getLessonTaskIndicators(c);
+
           return `
             <div class="week-slot-cell ${isToday ? 'today-col' : ''}">
-              <div class="week-lesson-card" onclick="openLessonModal('${c.id}')" title="Kattints a házi vagy számonkérés rögzítéséhez">
+              <div class="week-lesson-card" onclick="openLessonModal('${c.id}')" title="${escapeHtml(indicators.tooltip)}">
                 <div>
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
                     <span class="week-lesson-time">${escapeHtml(c.kezdes)} – ${escapeHtml(c.vegzes)}</span>
-                    ${isScheduleEditMode ? `<button type="button" class="delete-btn" style="padding:0 4px; font-size:0.9rem;" onclick="event.stopPropagation(); deleteSchedule('${c.id}')" title="Óra törlése">✕</button>` : ''}
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      ${indicators.badgesHtml}
+                      ${isScheduleEditMode ? `<button type="button" class="delete-btn" style="padding:0 4px; font-size:0.9rem;" onclick="event.stopPropagation(); deleteSchedule('${c.id}')" title="Óra törlése">✕</button>` : ''}
+                    </div>
                   </div>
                   <div class="week-lesson-subj">${escapeHtml(c.tantargy)}</div>
                 </div>
