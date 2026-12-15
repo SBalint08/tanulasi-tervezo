@@ -684,6 +684,63 @@
       cursor: default;
     }
 
+    .month-pill-break {
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 700;
+      cursor: default;
+    }
+
+    .week-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+    }
+
+    .week-nav-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.94rem;
+    }
+
+    .week-header-break {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #dcfce7;
+      color: #166534;
+      padding: 3px 6px;
+      border-radius: 5px;
+      line-height: 1.25;
+    }
+
+    .week-lesson-card.on-break {
+      opacity: 0.55;
+      border-left-color: var(--success);
+      background: #f8fafc;
+    }
+
+    .break-banner {
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #166534;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
     .month-pill.done {
       text-decoration: line-through;
       opacity: 0.55;
@@ -1400,6 +1457,41 @@
         </form>
       </div>
 
+      <div class="card" id="breaksManageCard" style="display: none;">
+        <h2>Tanítási szünetek felvitele és kezelése</h2>
+        <form id="breakForm">
+          <div class="form-row">
+            <div>
+              <label for="breakType">Szünet típusa</label>
+              <select id="breakType" required>
+                <option value="Őszi szünet">Őszi szünet</option>
+                <option value="Téli szünet">Téli szünet</option>
+                <option value="Tavaszi szünet">Tavaszi szünet</option>
+                <option value="Érettségi szünet">Érettségi szünet</option>
+                <option value="Egyéb tanítási szünet">Egyéb tanítási szünet</option>
+              </select>
+            </div>
+            <div>
+              <label for="breakStart">Első nap</label>
+              <input type="date" id="breakStart" required />
+            </div>
+            <div>
+              <label for="breakEnd">Utolsó nap</label>
+              <input type="date" id="breakEnd" required />
+            </div>
+          </div>
+          <div>
+            <label for="breakNote">Megjegyzés (opcionális)</label>
+            <input type="text" id="breakNote" placeholder="Pl. Szünet utáni első tanítási nap: január 4." />
+          </div>
+          <button type="submit" class="btn">Szünet mentése</button>
+        </form>
+
+        <hr class="divider" />
+        <h2 style="font-size: 1rem;">Rögzített szünetek</h2>
+        <ul class="item-list" id="breaksList"></ul>
+      </div>
+
       <div class="card">
         <h2>
           <span id="scheduleCardHeading">Heti órarend</span>
@@ -1409,6 +1501,7 @@
               <button type="button" class="active" data-mode="weekly">Heti nézet</button>
               <button type="button" data-mode="monthly">Havi nézet</button>
             </div>
+            <button type="button" class="btn btn-secondary btn-small" id="toggleBreaksCardBtn">Szünetek</button>
             <button type="button" class="btn btn-secondary btn-small" id="toggleScheduleEditBtn">Órarend szerkesztése</button>
           </div>
         </h2>
@@ -1910,6 +2003,7 @@
     }
 
     let scheduleViewMode = isMobileScreen() ? 'daily' : 'weekly';
+    let scheduleWeekOffset = 0;
     let dailyCursorDate = getInitialDailyDate();
     let currentMonthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     let activeErettsegiTab = 'vizsgak';
@@ -1946,6 +2040,11 @@
       return formatLocalDate(d);
     }
 
+   function getBreakForDate(dateStr) {
+      if (typeof state === 'undefined' || !Array.isArray(state.szunetek)) return null;
+      return state.szunetek.find(sz => dateStr >= sz.kezdet && dateStr <= sz.veg) || null;
+    }
+
     function getNextOccurrenceDateStr(dayName) {
       const targetDayIndex = DAYS.indexOf(dayName);
       if (targetDayIndex === -1) return getRelativeDateStr(1);
@@ -1958,6 +2057,15 @@
       }
       const nextDate = new Date(today);
       nextDate.setDate(today.getDate() + diff);
+
+      // Ha a következő óra szünetre esne, lépjünk a szünet utáni első ilyen napra
+      for (let w = 0; w < 8; w++) {
+        const candidateStr = formatLocalDate(nextDate);
+        if (!getBreakForDate(candidateStr)) {
+          return candidateStr;
+        }
+        nextDate.setDate(nextDate.getDate() + 7);
+      }
       return formatLocalDate(nextDate);
     }
 
@@ -1997,6 +2105,7 @@
         orarend: Array.isArray(data.orarend) ? data.orarend : [],
         feladatok: Array.isArray(data.feladatok) ? data.feladatok : [],
         esemenyek: Array.isArray(data.esemenyek) ? data.esemenyek : [],
+        szunetek: Array.isArray(data.szunetek) ? data.szunetek : [],
         erettsegi: {
           vizsgak: Array.isArray(er.vizsgak) ? er.vizsgak : [],
           anyagok: Array.isArray(er.anyagok) ? er.anyagok : [],
@@ -2010,6 +2119,7 @@
         st.orarend.length === 0 &&
         st.feladatok.length === 0 &&
         st.esemenyek.length === 0 &&
+        st.szunetek.length === 0 &&
         st.erettsegi.vizsgak.length === 0 &&
         st.erettsegi.anyagok.length === 0 &&
         st.erettsegi.tervezo.length === 0
@@ -2638,14 +2748,23 @@
       document.getElementById('todayScheduleTitle').textContent =
         (todayIndex === 0 || todayIndex === 6) ? 'Hétfői órák (hétvégi előnézet)' : `Mai órák (${targetDay})`;
 
+     const todayBreak = getBreakForDate(todayStr);
       const todayClasses = state.orarend
         .filter(item => item.nap === targetDay)
         .sort((a, b) => timeToMinutes(a.kezdes) - timeToMinutes(b.kezdes));
 
       const todayListEl = document.getElementById('todayScheduleList');
-      todayListEl.innerHTML = todayClasses.length
-        ? todayClasses.map(c => renderLessonItemHtml(c, false)).join('')
-        : '<li class="empty-msg">Nincs rögzített óra erre a napra.</li>';
+      if (todayBreak) {
+        todayListEl.innerHTML = `
+          <li class="break-banner" style="list-style:none;">
+            🌴 Ma <strong>${escapeHtml(todayBreak.tipus)}</strong> van (${escapeHtml(todayBreak.kezdet)} – ${escapeHtml(todayBreak.veg)}) – nincs tanítás.
+          </li>
+        `;
+      } else {
+        todayListEl.innerHTML = todayClasses.length
+          ? todayClasses.map(c => renderLessonItemHtml(c, false)).join('')
+          : '<li class="empty-msg">Nincs rögzített óra erre a napra.</li>';
+      }
 
       const todayEvents = state.esemenyek
         .filter(ev => ev.datum === todayStr)
@@ -2765,13 +2884,26 @@
       }
     });
 
-    function getWeekDatesMap() {
+    function stepWeeklyOffset(delta) {
+      scheduleWeekOffset += delta;
+      renderWeeklySchedule();
+    }
+
+    function resetWeeklyOffset() {
+      scheduleWeekOffset = 0;
+      renderWeeklySchedule();
+    }
+
+    function getWeekDatesMap(weekOffset = 0) {
       const base = new Date();
       base.setHours(0, 0, 0, 0);
       const dayIdx = base.getDay();
       const diffToMonday = dayIdx === 0 ? 1 : (dayIdx === 6 ? 2 : 1 - dayIdx);
       const monday = new Date(base);
-      monday.setDate(base.getDate() + diffToMonday);
+      monday.setDate(base.getDate() + diffToMonday + weekOffset * 7);
+
+      const friday = new Date(monday);
+      friday.setDate(monday.getDate() + 4);
 
       const weekdays = ['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek'];
       const map = {};
@@ -2783,21 +2915,38 @@
           label: d.toLocaleDateString('hu-HU', { month: 'long', day: 'numeric' })
         };
       });
-      return map;
+
+      const startLabel = monday.toLocaleDateString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric' });
+      const endLabel = friday.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' });
+      return { days: map, rangeLabel: `${startLabel} – ${endLabel}` };
     }
 
     function renderWeeklySchedule() {
       const weekdays = ['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek'];
-      const weekDates = getWeekDatesMap();
+      const weekInfo = getWeekDatesMap(scheduleWeekOffset);
+      const weekDates = weekInfo.days;
       const todayStr = formatLocalDate(new Date());
       const containerEl = document.getElementById('scheduleWeeklyContainer');
+
+      const navBarHtml = `
+        <div class="week-nav-bar">
+          <button type="button" class="btn btn-secondary btn-small" onclick="stepWeeklyOffset(-1)">◀ Előző hét</button>
+          <div class="week-nav-center">
+            <span>${escapeHtml(weekInfo.rangeLabel)}</span>
+            ${scheduleWeekOffset === 0
+              ? '<span class="badge badge-normal">Aktuális hét</span>'
+              : '<button type="button" class="btn btn-secondary btn-small" onclick="resetWeeklyOffset()">Vissza a mai hétre</button>'}
+          </div>
+          <button type="button" class="btn btn-secondary btn-small" onclick="stepWeeklyOffset(1)">Következő hét ▶</button>
+        </div>
+      `;
 
       const weekClasses = state.orarend
         .filter(item => weekdays.includes(item.nap))
         .sort((a, b) => timeToMinutes(a.kezdes) - timeToMinutes(b.kezdes));
 
       if (weekClasses.length === 0) {
-        containerEl.innerHTML = '<div class="empty-msg">Még nincs rögzített tanóra. Kattints az „Órarend szerkesztése” gombra az órák felviteléhez!</div>';
+        containerEl.innerHTML = `${navBarHtml}<div class="empty-msg">Még nincs rögzített tanóra. Kattints az „Órarend szerkesztése” gombra az órák felviteléhez!</div>`;
         return;
       }
 
@@ -2819,6 +2968,7 @@
         ${weekdays.map(day => {
           const dayInfo = weekDates[day];
           const isToday = dayInfo.dateStr === todayStr;
+          const dayBreak = getBreakForDate(dayInfo.dateStr);
           const dayEvents = state.esemenyek.filter(ev => ev.datum === dayInfo.dateStr);
           const eventsBadgeHtml = dayEvents.map(ev =>
             `<div class="week-header-event" title="${escapeHtml(ev.cim)}${ev.helyszin ? ' (' + escapeHtml(ev.helyszin) + ')' : ''}">📅 ${escapeHtml(ev.cim)}</div>`
@@ -2833,6 +2983,7 @@
                 </div>
                 ${isToday ? '<span class="badge badge-normal">Ma</span>' : ''}
               </div>
+              ${dayBreak ? `<div class="week-header-break">🌴 ${escapeHtml(dayBreak.tipus)}</div>` : ''}
               ${eventsBadgeHtml}
             </div>
           `;
@@ -2851,6 +3002,7 @@
         const dayCells = weekdays.map(day => {
           const dayInfo = weekDates[day];
           const isToday = dayInfo.dateStr === todayStr;
+          const dayBreak = getBreakForDate(dayInfo.dateStr);
           const c = row.days[day];
 
           if (!c) {
@@ -2865,7 +3017,7 @@
 
           return `
             <div class="week-slot-cell ${isToday ? 'today-col' : ''}">
-              <div class="week-lesson-card" onclick="openLessonModal('${c.id}')" title="${escapeHtml(indicators.tooltip)}">
+              <div class="week-lesson-card ${dayBreak ? 'on-break' : ''}" onclick="openLessonModal('${c.id}', '${dayInfo.dateStr}')" title="${escapeHtml(dayBreak ? dayBreak.tipus + ' – ' + indicators.tooltip : indicators.tooltip)}">
                 <div>
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
                     <span class="week-lesson-time">${escapeHtml(c.kezdes)} – ${escapeHtml(c.vegzes)}</span>
@@ -2876,7 +3028,9 @@
                   </div>
                   <div class="week-lesson-subj">${escapeHtml(c.tantargy)}</div>
                 </div>
-                ${c.terem ? `<div class="week-lesson-room">${escapeHtml(c.terem)}</div>` : ''}
+                ${dayBreak
+                  ? `<div class="week-lesson-room" style="color:#166534; font-weight:600;">🌴 Szünet</div>`
+                  : (c.terem ? `<div class="week-lesson-room">${escapeHtml(c.terem)}</div>` : '')}
               </div>
             </div>
           `;
@@ -2886,6 +3040,7 @@
       }).join('');
 
       containerEl.innerHTML = `
+        ${navBarHtml}
         <div class="weekly-scroll-wrap">
           <div class="weekly-grid">
             ${headerHtml}
@@ -2913,6 +3068,11 @@
       const dayClasses = state.orarend
         .filter(item => item.nap === dayName)
         .sort((a, b) => timeToMinutes(a.kezdes) - timeToMinutes(b.kezdes));
+
+     const dayBreak = getBreakForDate(dateStr);
+      const breakBannerHtml = dayBreak
+        ? `<div class="break-banner">🌴 <strong>${escapeHtml(dayBreak.tipus)}</strong> (${escapeHtml(dayBreak.kezdet)} – ${escapeHtml(dayBreak.veg)}) – nincs tanítás.</div>`
+        : '';
 
       const dayEvents = state.esemenyek
         .filter(ev => ev.datum === dateStr)
@@ -2963,9 +3123,10 @@
           </div>
           <button type="button" class="daily-arrow-btn" id="dailyNextBtn" aria-label="Következő nap">▶</button>
         </div>
-        <div class="daily-lessons-wrap" id="dailySwipeArea">
+       <div class="daily-lessons-wrap" id="dailySwipeArea">
+          ${breakBannerHtml}
           ${eventsHtml}
-          ${lessonsHtml}
+          ${dayBreak ? '' : lessonsHtml}
         </div>
         <div class="daily-swipe-hint">← Húzd oldalra vagy használd a nyilakat a napok váltásához →</div>
       `;
@@ -3025,13 +3186,18 @@
         const isToday = dateStr === todayStr;
         const dayName = DAYS[cellDate.getDay()];
 
-        const dayLessons = state.orarend
+        const dayBreak = getBreakForDate(dateStr);
+        const dayLessons = dayBreak ? [] : state.orarend
           .filter(c => c.nap === dayName)
           .sort((a, b) => timeToMinutes(a.kezdes) - timeToMinutes(b.kezdes));
 
         const dayTasks = state.feladatok.filter(f => f.hatarido === dateStr);
         const dayEvents = state.esemenyek.filter(ev => ev.datum === dateStr);
         const dayMatura = state.erettsegi.vizsgak.filter(v => v.datum === dateStr);
+
+        const breakHtml = dayBreak
+          ? `<div class="month-pill month-pill-break" title="${escapeHtml(dayBreak.tipus)}">🌴 ${escapeHtml(dayBreak.tipus)}</div>`
+          : '';
 
         const lessonsHtml = dayLessons.map(c => `
           <div class="month-pill month-pill-lesson" onclick="openLessonModal('${c.id}', '${dateStr}')" title="${escapeHtml(c.kezdes)} ${escapeHtml(c.tantargy)} – Kattints a rögzítéshez">
@@ -3061,9 +3227,10 @@
           `;
         }).join('');
 
-        cellsHtml += `
+ cellsHtml += `
           <div class="month-cell ${isCurrentMonth ? '' : 'other-month'} ${isToday ? 'today-cell' : ''}">
             <div class="month-day-num">${cellDate.getDate()}.</div>
+            ${breakHtml}
             ${maturaHtml}
             ${eventsHtml}
             ${lessonsHtml}
@@ -3404,9 +3571,37 @@
       renderMaturaStudyPlan();
     }
 
+    function renderBreaksList() {
+      const listEl = document.getElementById('breaksList');
+      if (!listEl) return;
+
+      if (state.szunetek.length === 0) {
+        listEl.innerHTML = '<li class="empty-msg">Még nincs rögzített tanítási szünet.</li>';
+        return;
+      }
+
+      const sorted = [...state.szunetek].sort((a, b) => a.kezdet.localeCompare(b.kezdet));
+      listEl.innerHTML = sorted.map(sz => `
+        <li class="item" style="border-left-color: var(--success);">
+          <div class="item-main">
+            <div>
+              <div class="item-title">
+                <span>🌴 ${escapeHtml(sz.tipus)}</span>
+              </div>
+              <div class="item-meta">
+                ${escapeHtml(sz.kezdet)} – ${escapeHtml(sz.veg)}${sz.megjegyzes ? ' • ' + escapeHtml(sz.megjegyzes) : ''}
+              </div>
+            </div>
+          </div>
+          <button type="button" class="delete-btn" onclick="deleteBreak('${sz.id}')" title="Szünet törlése">✕</button>
+        </li>
+      `).join('');
+    }
+
     function renderAll() {
       renderDashboard();
       renderSchedule();
+      renderBreaksList();
       populateLessonSelects();
       renderTasks();
       renderEvents();
@@ -3570,8 +3765,50 @@
     }
 
     document.getElementById('toggleScheduleEditBtn').addEventListener('click', () => {
+      document.getElementById('breaksManageCard').style.display = 'none';
       setScheduleEditMode(!isScheduleEditMode);
     });
+
+    document.getElementById('toggleBreaksCardBtn').addEventListener('click', () => {
+      if (isScheduleEditMode) setScheduleEditMode(false);
+      const card = document.getElementById('breaksManageCard');
+      card.style.display = card.style.display === 'none' ? 'block' : 'none';
+    });
+
+    document.getElementById('breakStart').addEventListener('change', (e) => {
+      const endInput = document.getElementById('breakEnd');
+      if (!endInput.value || endInput.value < e.target.value) {
+        endInput.value = e.target.value;
+      }
+    });
+
+    document.getElementById('breakForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const kezdet = document.getElementById('breakStart').value;
+      const veg = document.getElementById('breakEnd').value;
+      if (veg < kezdet) {
+        alert('A szünet utolsó napja nem lehet korábbi, mint az első nap!');
+        return;
+      }
+
+      state.szunetek.push({
+        id: 'sz_' + Date.now(),
+        tipus: document.getElementById('breakType').value,
+        kezdet,
+        veg,
+        megjegyzes: document.getElementById('breakNote').value.trim()
+      });
+
+      document.getElementById('breakNote').value = '';
+      await saveState();
+    });
+
+    window.deleteBreak = function(id) {
+      const sz = state.szunetek.find(item => item.id === id);
+      if (!sz || !confirm(`Biztosan törlöd: ${sz.tipus} (${sz.kezdet} – ${sz.veg})?`)) return;
+      state.szunetek = state.szunetek.filter(item => item.id !== id);
+      saveState();
+    };
 
     window.switchView = function(targetView) {
       if (targetView !== 'orarend' && isScheduleEditMode) {
