@@ -2979,7 +2979,7 @@
                 }
             });
 
-            state.esemenyek.forEach(ev => {
+                        state.esemenyek.forEach(ev => {
                 const diff = getDayDiff(ev.datum);
                 if (diff >= 0 && diff <= 7) {
                     const countdown = getCountdownDetails(ev.datum, false, true);
@@ -2999,16 +2999,13 @@
                     </div>
                   </div>
                 </div>
-                         <div class="item-actions">
-            <span class="badge ${countdown.cls}">${countdown.badgeText}</span>
-            <button type="button" class="edit-btn" onclick="openEditTaskModal('${f.id}')" title="Szerkesztés">✎</button>
-            <button type="button" class="delete-btn" onclick="deleteTask('${f.id}')" title="Törlés">✕</button>
-          </div>
-        </li>
-      `;
-    }
-
+                <span class="badge ${countdown.cls}">${countdown.badgeText}</span>
+              </li>
+            `
+                    });
+                }
             });
+
 
             state.erettsegi.vizsgak.forEach(v => {
                 const diff = getDayDiff(v.datum);
@@ -3442,7 +3439,7 @@
             }
         }
 
-        function renderTaskItemHtml(f, showTypePrefix = false) {
+                function renderTaskItemHtml(f, showTypePrefix = false) {
             const countdown = getCountdownDetails(f.hatarido, f.kesz);
             const isExam = f.tipus === 'szamonkeres';
             const examTypeLabel = isExam ? (f.kategoria || 'Számonkérés') : '';
@@ -3465,11 +3462,15 @@
               ${attBlock}
             </div>
           </div>
-          <span class="badge ${countdown.cls}">${countdown.badgeText}</span>
-          <button type="button" class="delete-btn" onclick="deleteTask('${f.id}')" title="Törlés">✕</button>
+          <div class="item-actions">
+            <span class="badge ${countdown.cls}">${countdown.badgeText}</span>
+            <button type="button" class="edit-btn" onclick="openEditTaskModal('${f.id}')" title="Szerkesztés">✎</button>
+            <button type="button" class="delete-btn" onclick="deleteTask('${f.id}')" title="Törlés">✕</button>
+          </div>
         </li>
       `;
         }
+
 
         function getSortedLessons() {
             return [...state.orarend].sort((a, b) => {
@@ -4652,6 +4653,55 @@
             URL.revokeObjectURL(url);
         });
 
+                function convertLegacyImport(raw) {
+            let data = raw;
+            if (typeof data === 'string') {
+                data = JSON.parse(data);
+            }
+            if (data && typeof data === 'object') {
+                if (data.state && typeof data.state === 'object') data = data.state;
+                else if (data.data && typeof data.data === 'object') data = data.data;
+            }
+            if (!data || typeof data !== 'object') return null;
+
+            let orarend = data.orarend || data.schedule || data.lessons;
+            if (orarend && !Array.isArray(orarend) && typeof orarend === 'object') {
+                const flat = [];
+                Object.entries(orarend).forEach(([nap, items]) => {
+                    if (Array.isArray(items)) {
+                        items.forEach((item, idx) => {
+                            flat.push({
+                                id: item.id || `o_${nap}_${idx}_${Date.now()}`,
+                                nap: item.nap || nap,
+                                kezdes: item.kezdes || item.start || '08:00',
+                                vegzes: item.vegzes || item.end || '08:45',
+                                tantargy: item.tantargy || item.subject || item.nev || 'Ismeretlen',
+                                terem: item.terem || item.room || ''
+                            });
+                        });
+                    }
+                });
+                orarend = flat;
+            }
+
+            let feladatok = data.feladatok || data.tasks || data.homeworks;
+            if (!Array.isArray(feladatok) && (Array.isArray(data.hazik) || Array.isArray(data.szamonkeresek))) {
+                feladatok = [
+                    ...(Array.isArray(data.hazik) ? data.hazik.map(h => ({ ...h, tipus: 'hazi' })) : []),
+                    ...(Array.isArray(data.szamonkeresek) ? data.szamonkeresek.map(s => ({ ...s, tipus: 'szamonkeres' })) : [])
+                ];
+            }
+
+            if (Array.isArray(orarend) || Array.isArray(feladatok)) {
+                return normalizeState({
+                    ...data,
+                    orarend: Array.isArray(orarend) ? orarend : [],
+                    feladatok: Array.isArray(feladatok) ? feladatok : []
+                });
+            }
+            return null;
+        }
+
         document.getElementById('importInput').addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (!file) return;
@@ -4659,19 +4709,24 @@
             reader.onload = async (event) => {
                 try {
                     const imported = JSON.parse(event.target.result);
-                    if (Array.isArray(imported.orarend) && Array.isArray(imported.feladatok)) {
-                        state = normalizeState(imported);
+                    const converted = convertLegacyImport(imported);
+                    if (converted) {
+                        state = converted;
                         await saveState();
                         alert('Az adatok sikeresen betöltve!');
                     } else {
-                        alert('Érvénytelen fájlformátum.');
+                        const keys = imported && typeof imported === 'object' ? Object.keys(imported).join(', ') : typeof imported;
+                        alert(`Érvénytelen fájlformátum. Talált kulcsok a fájlban: ${keys}`);
                     }
                 } catch (err) {
-                    alert('Nem sikerült beolvasni a fájlt.');
+                    alert('Nem sikerült beolvasni a fájlt: ' + err.message);
+                } finally {
+                    e.target.value = '';
                 }
             };
             reader.readAsText(file);
         });
+
 
         document.getElementById('clearAllBtn').addEventListener('click', () => {
             if (confirm('Biztosan törlöd az összes órát, házit, eseményt és érettségi adatot?')) {
