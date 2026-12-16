@@ -976,11 +976,56 @@
             align-items: center;
         }
 
-        .divider {
+                .divider {
             border: none;
             border-top: 1px solid var(--border);
             margin: 18px 0;
         }
+
+        .notif-rule-list {
+            display: grid;
+            gap: 8px;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .notif-rule-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+        }
+
+        .notif-check-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-size: 0.9rem;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .notif-check-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .notif-days-select {
+            width: auto;
+            min-width: 165px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+
 
         /* Érettségi al-fülek és tervező */
         .sub-tabs {
@@ -1436,12 +1481,141 @@
                 </div>
             </div>
 
+                        <div class="card">
+                <h2>
+                    <span>E-mail értesítések beállítása</span>
+                    <span id="notifStatusBadge" class="badge badge-normal">Kikapcsolva</span>
+                </h2>
+                <p class="item-meta" style="margin-bottom: 12px;">
+                    Állítsd be, miről és milyen gyakran küldjön automatikus emlékeztető e-mailt a Google Apps Script.
+                </p>
+
+                <form id="notificationConfigForm">
+                    <label class="notif-check-label" style="font-weight: 700;">
+                        <input type="checkbox" id="notifEnabledInput" />
+                        <span>Automatikus e-mail értesítések engedélyezése</span>
+                    </label>
+
+                    <div class="form-row">
+                        <div>
+                            <label for="notifEmailInput">Címzett e-mail cím</label>
+                            <input type="email" id="notifEmailInput" placeholder="pelda@gmail.com" />
+                        </div>
+                        <div>
+                            <label for="notifFreqSelect">Gyakoriság</label>
+                            <select id="notifFreqSelect">
+                                <option value="napi">Minden nap (napi összefoglaló)</option>
+                                <option value="hetkoznap">Csak hétköznapokon (H–P)</option>
+                                <option value="heti">Hetente egyszer (heti összefoglaló)</option>
+                            </select>
+                        </div>
+                        <div id="notifWeekdayGroup" style="display: none;">
+                            <label for="notifWeekdaySelect">Melyik napon?</label>
+                            <select id="notifWeekdaySelect">
+                                <option value="0">Vasárnap</option>
+                                <option value="1">Hétfő</option>
+                                <option value="2">Kedd</option>
+                                <option value="3">Szerda</option>
+                                <option value="4">Csütörtök</option>
+                                <option value="5">Péntek</option>
+                                <option value="6">Szombat</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="notifHourSelect">Küldés időpontja</label>
+                            <select id="notifHourSelect">
+                                <option value="6">06:00 körül</option>
+                                <option value="7" selected>07:00 körül</option>
+                                <option value="8">08:00 körül</option>
+                                <option value="15">15:00 körül</option>
+                                <option value="17">17:00 körül</option>
+                                <option value="18">18:00 körül</option>
+                                <option value="19">19:00 körül</option>
+                                <option value="20">20:00 körül</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label style="margin-bottom: 6px;">Miről és mennyivel előtte küldjön értesítést?</label>
+                        <div class="notif-rule-list">
+                            <div class="notif-rule-row">
+                                <label class="notif-check-label">
+                                    <input type="checkbox" id="notifHwEnabled" checked />
+                                    <span>📝 Házi feladatok</span>
+                                </label>
+                                <select id="notifHwDays" class="notif-days-select">
+                                    <option value="0">Csak a határidő napján</option>
+                                    <option value="1" selected>1 nappal előtte + aznap</option>
+                                    <option value="2">2 nappal előtte</option>
+                                    <option value="3">3 nappal előtte</option>
+                                    <option value="7">7 nappal előtte</option>
+                                </select>
+                            </div>
+
+                            <div class="notif-rule-row">
+                                <label class="notif-check-label">
+                                    <input type="checkbox" id="notifExamEnabled" checked />
+                                    <span>❗ Számonkérések / dolgozatok</span>
+                                </label>
+                                <select id="notifExamDays" class="notif-days-select">
+                                    <option value="1">1 nappal előtte</option>
+                                    <option value="2">2 nappal előtte</option>
+                                    <option value="3" selected>3 nappal előtte</option>
+                                    <option value="5">5 nappal előtte</option>
+                                    <option value="7">7 nappal előtte</option>
+                                </select>
+                            </div>
+
+                            <div class="notif-rule-row">
+                                <label class="notif-check-label">
+                                    <input type="checkbox" id="notifEventEnabled" checked />
+                                    <span>📅 Események</span>
+                                </label>
+                                <select id="notifEventDays" class="notif-days-select">
+                                    <option value="0">Csak az esemény napján</option>
+                                    <option value="1" selected>1 nappal előtte</option>
+                                    <option value="3">3 nappal előtte</option>
+                                    <option value="7">7 nappal előtte</option>
+                                </select>
+                            </div>
+
+                            <div class="notif-rule-row">
+                                <label class="notif-check-label">
+                                    <input type="checkbox" id="notifMaturaEnabled" checked />
+                                    <span>🎓 Érettségi vizsgák</span>
+                                </label>
+                                <select id="notifMaturaDays" class="notif-days-select">
+                                    <option value="1">1 nappal előtte</option>
+                                    <option value="3">3 nappal előtte</option>
+                                    <option value="7" selected>7 nappal előtte</option>
+                                    <option value="14">14 nappal előtte</option>
+                                </select>
+                            </div>
+
+                            <div class="notif-rule-row">
+                                <label class="notif-check-label">
+                                    <input type="checkbox" id="notifScheduleEnabled" />
+                                    <span>📚 Napi órarend (reggel az aznapi, délután a másnapi órák)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-bar" style="margin-top: 4px;">
+                        <button type="submit" class="btn">Értesítések mentése</button>
+                        <button type="button" class="btn btn-secondary" id="testNotificationBtn">Teszt e-mail küldése most</button>
+                    </div>
+                </form>
+            </div>
+
             <div class="card">
                 <h2>
                     <span>Google Drive szinkronizáció</span>
                     <button type="button" class="btn btn-secondary btn-small" id="manualSyncBtn">Frissítés a
                         Drive-ról</button>
                 </h2>
+
                 <p class="item-meta" style="margin-bottom: 12px;">
                     Illeszd be a Google Apps Script webalkalmazás URL-jét és a titkos jelszavadat (tokent). A beállítás
                     ebben a böngészőben mentődik.
@@ -2272,14 +2446,36 @@
             return Boolean(cfg.url && cfg.token);
         }
 
+                function getDefaultNotificationConfig() {
+            return {
+                aktiv: false,
+                email: '',
+                gyakorisag: 'napi',
+                hetNapja: 0,
+                ora: 7,
+                haziAktiv: true,
+                haziNap: 1,
+                dolgozatAktiv: true,
+                dolgozatNap: 3,
+                esemenyAktiv: true,
+                esemenyNap: 1,
+                erettsegiAktiv: true,
+                erettsegiNap: 7,
+                orarendAktiv: false,
+                utolsoKuldes: ''
+            };
+        }
+
         function normalizeState(raw) {
             const data = raw && typeof raw === 'object' ? raw : {};
             const er = data.erettsegi && typeof data.erettsegi === 'object' ? data.erettsegi : {};
+            const ert = data.ertesitesek && typeof data.ertesitesek === 'object' ? data.ertesitesek : {};
             return {
                 orarend: Array.isArray(data.orarend) ? data.orarend : [],
                 feladatok: Array.isArray(data.feladatok) ? data.feladatok : [],
                 esemenyek: Array.isArray(data.esemenyek) ? data.esemenyek : [],
                 szunetek: Array.isArray(data.szunetek) ? data.szunetek : [],
+                ertesitesek: { ...getDefaultNotificationConfig(), ...ert },
                 erettsegi: {
                     vizsgak: Array.isArray(er.vizsgak) ? er.vizsgak : [],
                     anyagok: Array.isArray(er.anyagok) ? er.anyagok : [],
@@ -2287,6 +2483,7 @@
                 }
             };
         }
+
 
         function isStateCompletelyEmpty(st) {
             return (
@@ -3777,10 +3974,39 @@
       `).join('');
         }
 
+                function renderNotificationSettings() {
+            const cfg = state.ertesitesek || getDefaultNotificationConfig();
+            const badge = document.getElementById('notifStatusBadge');
+            if (!badge) return;
+
+            badge.textContent = cfg.aktiv ? 'Aktív' : 'Kikapcsolva';
+            badge.className = `badge ${cfg.aktiv ? 'badge-done' : 'badge-normal'}`;
+
+            document.getElementById('notifEnabledInput').checked = Boolean(cfg.aktiv);
+            document.getElementById('notifEmailInput').value = cfg.email || '';
+            document.getElementById('notifFreqSelect').value = cfg.gyakorisag || 'napi';
+            document.getElementById('notifWeekdaySelect').value = String(cfg.hetNapja ?? 0);
+            document.getElementById('notifHourSelect').value = String(cfg.ora ?? 7);
+
+            document.getElementById('notifWeekdayGroup').style.display =
+                (cfg.gyakorisag === 'heti') ? 'block' : 'none';
+
+            document.getElementById('notifHwEnabled').checked = Boolean(cfg.haziAktiv);
+            document.getElementById('notifHwDays').value = String(cfg.haziNap ?? 1);
+            document.getElementById('notifExamEnabled').checked = Boolean(cfg.dolgozatAktiv);
+            document.getElementById('notifExamDays').value = String(cfg.dolgozatNap ?? 3);
+            document.getElementById('notifEventEnabled').checked = Boolean(cfg.esemenyAktiv);
+            document.getElementById('notifEventDays').value = String(cfg.esemenyNap ?? 1);
+            document.getElementById('notifMaturaEnabled').checked = Boolean(cfg.erettsegiAktiv);
+            document.getElementById('notifMaturaDays').value = String(cfg.erettsegiNap ?? 7);
+            document.getElementById('notifScheduleEnabled').checked = Boolean(cfg.orarendAktiv);
+        }
+
         function renderAll() {
             renderDashboard();
             renderSchedule();
             renderBreaksList();
+            renderNotificationSettings();
             populateLessonSelects();
             renderTasks();
             renderEvents();
@@ -3789,6 +4015,7 @@
                 renderModalExistingTasks();
             }
         }
+
 
         // =========================================================================
         // 5. MODÁLIS ABLAK LOGIKA (ÓRÁRA KATTINTÁS)
@@ -4614,8 +4841,84 @@
             saveState();
         };
 
+               // E-mail értesítések kezelése
+        function readNotificationFormValues() {
+            const prev = state.ertesitesek || getDefaultNotificationConfig();
+            return {
+                aktiv: document.getElementById('notifEnabledInput').checked,
+                email: document.getElementById('notifEmailInput').value.trim(),
+                gyakorisag: document.getElementById('notifFreqSelect').value,
+                hetNapja: Number(document.getElementById('notifWeekdaySelect').value),
+                ora: Number(document.getElementById('notifHourSelect').value),
+                haziAktiv: document.getElementById('notifHwEnabled').checked,
+                haziNap: Number(document.getElementById('notifHwDays').value),
+                dolgozatAktiv: document.getElementById('notifExamEnabled').checked,
+                dolgozatNap: Number(document.getElementById('notifExamDays').value),
+                esemenyAktiv: document.getElementById('notifEventEnabled').checked,
+                esemenyNap: Number(document.getElementById('notifEventDays').value),
+                erettsegiAktiv: document.getElementById('notifMaturaEnabled').checked,
+                erettsegiNap: Number(document.getElementById('notifMaturaDays').value),
+                orarendAktiv: document.getElementById('notifScheduleEnabled').checked,
+                utolsoKuldes: prev.utolsoKuldes || ''
+            };
+        }
+
+        document.getElementById('notifFreqSelect').addEventListener('change', (e) => {
+            document.getElementById('notifWeekdayGroup').style.display =
+                e.target.value === 'heti' ? 'block' : 'none';
+        });
+
+        document.getElementById('notificationConfigForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newCfg = readNotificationFormValues();
+            if (newCfg.aktiv && !newCfg.email) {
+                alert('Add meg a cél e-mail címet az értesítések bekapcsolásához!');
+                return;
+            }
+            state.ertesitesek = newCfg;
+            await saveState();
+            alert('Az értesítési beállítások elmentve!');
+        });
+
+        document.getElementById('testNotificationBtn').addEventListener('click', async () => {
+            if (!isCloudConfigured()) {
+                alert('Előbb kapcsold össze a Google Drive szinkronizációt lentebb!');
+                return;
+            }
+            const newCfg = readNotificationFormValues();
+            if (!newCfg.email) {
+                alert('Írd be a címzett e-mail címet a teszt küldéséhez!');
+                return;
+            }
+
+            const btn = document.getElementById('testNotificationBtn');
+            try {
+                btn.disabled = true;
+                btn.textContent = 'Küldés...';
+                state.ertesitesek = newCfg;
+                await saveState();
+
+                const { url, token } = getCloudConfig();
+                const response = await fetch(`${url}?token=${encodeURIComponent(token)}`, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'testNotification' })
+                });
+                const result = await response.json();
+                if (result.error) throw new Error(result.error);
+                alert(`Teszt e-mail sikeresen elküldve ide: ${result.sentTo}`);
+            } catch (err) {
+                alert('Nem sikerült elküldeni a teszt e-mailt: ' + (err.message || err));
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Teszt e-mail küldése most';
+            }
+        });
+
         // Google Drive kapcsolat kezelése
         document.getElementById('cloudConfigForm').addEventListener('submit', async (e) => {
+
             e.preventDefault();
             const url = document.getElementById('scriptUrlInput').value.trim();
             const token = document.getElementById('secretTokenInput').value.trim();
