@@ -924,10 +924,32 @@
             border-radius: 6px;
         }
 
-        .delete-btn:hover {
-            background: #fee2e2;
-            color: var(--danger);
-        }
+            .delete-btn:hover {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .edit-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .edit-btn:hover {
+      background: #dbeafe;
+      color: var(--primary);
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
 
         .empty-msg {
             color: var(--text-muted);
@@ -1999,15 +2021,89 @@
                 </div>
             </form>
 
-            <div class="modal-existing" id="modalExistingSection" style="display: none;">
-                <h4>Ehhez a tantárgyhoz rögzített teendők:</h4>
-                <ul class="item-list" id="modalExistingList"></ul>
-            </div>
-        </div>
+                 <div class="modal-existing" id="modalExistingSection" style="display: none;">
+        <h4>Ehhez a tantárgyhoz rögzített teendők:</h4>
+        <ul class="item-list" id="modalExistingList"></ul>
+      </div>
     </div>
+  </div>
 
-    <!-- MODÁLIS ABLAK 2: SAJÁT GOOGLE DRIVE FÁJLVÁLASZTÓ -->
-    <div class="modal-backdrop top-layer" id="drivePickerModal">
+  <!-- MODÁLIS ABLAK 1/B: MEGLÉVŐ HÁZI VAGY SZÁMONKÉRÉS SZERKESZTÉSE -->
+  <div class="modal-backdrop" id="editTaskModal">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <h3>Teendő szerkesztése</h3>
+          <div class="modal-sub">Módosítsd a adatokat, a határidőt vagy a csatolt mellékleteket.</div>
+        </div>
+        <button type="button" class="delete-btn" id="closeEditTaskModalBtn" title="Bezárás">✕</button>
+      </div>
+
+      <div class="modal-tabs" id="editTaskTypeTabs">
+        <button type="button" class="modal-tab-btn active" data-type="hazi">Házi feladat</button>
+        <button type="button" class="modal-tab-btn" data-type="szamonkeres">Számonkérés</button>
+      </div>
+
+      <form id="editTaskForm">
+        <div>
+          <label for="editTaskLessonSelect">Tanóra (Tantárgy és nap)</label>
+          <select id="editTaskLessonSelect" required></select>
+        </div>
+
+        <div id="editTaskCategoryGroup" style="display: none;">
+          <label for="editTaskCategory">Számonkérés típusa</label>
+          <select id="editTaskCategory">
+            <option value="Témazáró">Témazáró</option>
+            <option value="Röpdolgozat">Röpdolgozat</option>
+            <option value="Szóbeli felelet">Szóbeli felelet</option>
+            <option value="Projektmunka">Projektmunka</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="editTaskDesc" id="editTaskDescLabel">Feladat leírása</label>
+          <input type="text" id="editTaskDesc" required />
+        </div>
+
+        <div>
+          <label for="editTaskDate">Határidő / Dátum</label>
+          <div class="date-input-group">
+            <input type="date" id="editTaskDate" required />
+            <button type="button" class="btn btn-secondary btn-small" id="editTaskPlusWeekBtn">+1 hét</button>
+          </div>
+          <div class="date-preview" id="editTaskDatePreview"></div>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text); font-size:0.9rem;">
+          <input type="checkbox" id="editTaskDone" style="width:18px; height:18px;" />
+          <span>Teljesítve (kipipálva)</span>
+        </label>
+
+        <div class="file-upload-box">
+          <div id="editTaskExistingAttGroup" style="display:none; margin-bottom: 8px;">
+            <label>Jelenlegi mellékletek:</label>
+            <div class="att-list" id="editTaskExistingAttList"></div>
+          </div>
+          <label>Új melléklet hozzáadása (Eszközről vagy a saját Google Drive-odról)</label>
+          <div class="attach-controls-row">
+            <input type="file" id="editTaskFilesInput" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,video/*" />
+            <button type="button" class="btn btn-drive btn-small" onclick="openDrivePickerForForm('edit')">📂 Saját Drive-ról</button>
+          </div>
+          <div class="selected-files-info" id="editTaskFilesPreview"></div>
+          <div class="att-list" id="editDriveSelectedList"></div>
+        </div>
+
+        <div class="action-bar">
+          <button type="submit" class="btn" id="editTaskSubmitBtn">Változtatások mentése</button>
+          <button type="button" class="btn btn-secondary" id="cancelEditTaskModalBtn">Mégse</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODÁLIS ABLAK 2: SAJÁT GOOGLE DRIVE FÁJLVÁLASZTÓ -->
+  <div class="modal-backdrop top-layer" id="drivePickerModal">
+
         <div class="modal-card" role="dialog" aria-modal="true">
             <div class="modal-header">
                 <div>
@@ -2081,18 +2177,24 @@
         let activeErettsegiTab = 'vizsgak';
         let isScheduleEditMode = false;
         let isSyncing = false;
-        let activeModalLesson = null;
-        let activeModalType = 'hazi';
-        let quickAttachTarget = null;
+           let activeModalLesson = null;
+    let activeModalType = 'hazi';
+    let editingTaskId = null;
+    let editingTaskType = 'hazi';
+    let editingTaskKeptAttachments = [];
+    let editingTaskRemovedAttachments = [];
+    let quickAttachTarget = null;
 
-        // Űrlapokhoz kiválasztott Drive-fájlok mentés előtt
-        const pendingDriveFiles = {
-            hw: [],
-            exam: [],
-            modal: [],
-            event: [],
-            mm: []
-        };
+    // Űrlapokhoz kiválasztott Drive-fájlok mentés előtt
+    const pendingDriveFiles = {
+      hw: [],
+      exam: [],
+      modal: [],
+      edit: [],
+      event: [],
+      mm: []
+    };
+
 
         // Drive fájlválasztó modális ablak állapota
         let drivePickerContext = null; // { mode: 'form', formKey } | { mode: 'existing', targetType, targetId }
@@ -2897,11 +2999,15 @@
                     </div>
                   </div>
                 </div>
-                <span class="badge ${countdown.cls}">${countdown.badgeText}</span>
-              </li>
-            `
-                    });
-                }
+                         <div class="item-actions">
+            <span class="badge ${countdown.cls}">${countdown.badgeText}</span>
+            <button type="button" class="edit-btn" onclick="openEditTaskModal('${f.id}')" title="Szerkesztés">✎</button>
+            <button type="button" class="delete-btn" onclick="deleteTask('${f.id}')" title="Törlés">✕</button>
+          </div>
+        </li>
+      `;
+    }
+
             });
 
             state.erettsegi.vizsgak.forEach(v => {
@@ -3811,15 +3917,214 @@
         document.getElementById('lessonModal').addEventListener('click', (e) => {
             if (e.target.id === 'lessonModal') closeLessonModal();
         });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (drivePickerContext) {
-                    closeDrivePickerModal();
-                } else if (activeModalLesson) {
-                    closeLessonModal();
-                }
-            }
+           // =========================================================================
+    // 5/B. MEGLÉVŐ HÁZI VAGY SZÁMONKÉRÉS SZERKESZTÉSE
+    // =========================================================================
+    function setEditTaskType(type) {
+      editingTaskType = type;
+      document.querySelectorAll('#editTaskTypeTabs .modal-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.type === type);
+      });
+
+      const isExam = type === 'szamonkeres';
+      document.getElementById('editTaskCategoryGroup').style.display = isExam ? 'block' : 'none';
+      document.getElementById('editTaskDescLabel').textContent = isExam ? 'A számonkérés témája' : 'Feladat leírása';
+    }
+
+    function renderEditExistingAttachments() {
+      const group = document.getElementById('editTaskExistingAttGroup');
+      const listEl = document.getElementById('editTaskExistingAttList');
+      if (editingTaskKeptAttachments.length === 0) {
+        group.style.display = 'none';
+        listEl.innerHTML = '';
+        return;
+      }
+
+      group.style.display = 'block';
+      listEl.innerHTML = editingTaskKeptAttachments.map(att => {
+        const icon = getFileIcon(att.name, att.mimeType);
+        const isLocalData = (att.url || '').startsWith('data:');
+        const linkAttrs = isLocalData
+          ? `href="${att.url}" download="${escapeHtml(att.name)}"`
+          : `href="${escapeHtml(att.url)}" target="_blank" rel="noopener noreferrer"`;
+
+        return `
+          <span style="display:inline-flex; align-items:center;">
+            <a ${linkAttrs} class="att-chip" title="${escapeHtml(att.name)}">
+              <span>${icon}</span>
+              <span class="att-chip-name">${escapeHtml(att.name)}</span>
+            </a>
+            <button type="button" class="att-remove-btn" onclick="removeEditExistingAttachment('${att.id}')" title="Melléklet eltávolítása">×</button>
+          </span>
+        `;
+      }).join('');
+    }
+
+    window.removeEditExistingAttachment = function(attId) {
+      const target = editingTaskKeptAttachments.find(a => a.id === attId);
+      if (target) {
+        editingTaskRemovedAttachments.push(target);
+        editingTaskKeptAttachments = editingTaskKeptAttachments.filter(a => a.id !== attId);
+        renderEditExistingAttachments();
+      }
+    };
+
+    window.openEditTaskModal = function(taskId) {
+      const task = state.feladatok.find(f => f.id === taskId);
+      if (!task) return;
+
+      editingTaskId = task.id;
+      editingTaskKeptAttachments = Array.isArray(task.mellekletek) ? [...task.mellekletek] : [];
+      editingTaskRemovedAttachments = [];
+      pendingDriveFiles.edit = [];
+      renderPendingDriveFiles('edit');
+
+      document.getElementById('editTaskFilesInput').value = '';
+      document.getElementById('editTaskFilesPreview').textContent = '';
+
+      // Tanóra legördülő lista feltöltése
+      const selectEl = document.getElementById('editTaskLessonSelect');
+      const sorted = getSortedLessons();
+      let optionsHtml = sorted.map(c =>
+        `<option value="${c.id}">${escapeHtml(c.tantargy)} — ${escapeHtml(c.nap)} (${escapeHtml(c.kezdes)})</option>`
+      ).join('');
+
+      const matchedById = sorted.find(c => c.id === task.oraId);
+      const matchedBySubj = !matchedById
+        ? sorted.find(c => c.tantargy.toLowerCase() === (task.tantargy || '').toLowerCase())
+        : null;
+
+      if (!matchedById && !matchedBySubj) {
+        optionsHtml = `<option value="__keep__">${escapeHtml(task.tantargy)}${task.oraNap ? ' — ' + escapeHtml(task.oraNap) : ''}</option>` + optionsHtml;
+        selectEl.innerHTML = optionsHtml;
+        selectEl.value = '__keep__';
+      } else {
+        selectEl.innerHTML = optionsHtml;
+        selectEl.value = (matchedById || matchedBySubj).id;
+      }
+
+      setEditTaskType(task.tipus === 'szamonkeres' ? 'szamonkeres' : 'hazi');
+
+      const catSelect = document.getElementById('editTaskCategory');
+      const catVal = task.kategoria || 'Témazáró';
+      if (!Array.from(catSelect.options).some(opt => opt.value === catVal)) {
+        const opt = document.createElement('option');
+        opt.value = catVal;
+        opt.textContent = catVal;
+        catSelect.appendChild(opt);
+      }
+      catSelect.value = catVal;
+
+      document.getElementById('editTaskDesc').value = task.leiras || '';
+      document.getElementById('editTaskDate').value = task.hatarido || '';
+      updateDatePreview('editTaskDate', 'editTaskDatePreview');
+      document.getElementById('editTaskDone').checked = Boolean(task.kesz);
+
+      renderEditExistingAttachments();
+      document.getElementById('editTaskModal').classList.add('open');
+      setTimeout(() => document.getElementById('editTaskDesc').focus(), 50);
+    };
+
+    function closeEditTaskModal() {
+      editingTaskId = null;
+      editingTaskKeptAttachments = [];
+      editingTaskRemovedAttachments = [];
+      pendingDriveFiles.edit = [];
+      document.getElementById('editTaskModal').classList.remove('open');
+    }
+
+    document.getElementById('editTaskTypeTabs').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('modal-tab-btn')) return;
+      setEditTaskType(e.target.dataset.type);
+    });
+
+    document.getElementById('editTaskDate').addEventListener('change', () => {
+      updateDatePreview('editTaskDate', 'editTaskDatePreview');
+    });
+
+    document.getElementById('editTaskPlusWeekBtn').addEventListener('click', () => {
+      const input = document.getElementById('editTaskDate');
+      input.value = addDaysToDateStr(input.value, 7);
+      updateDatePreview('editTaskDate', 'editTaskDatePreview');
+    });
+
+    document.getElementById('editTaskForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!editingTaskId) return;
+
+      const task = state.feladatok.find(f => f.id === editingTaskId);
+      if (!task) return;
+
+      const submitBtn = document.getElementById('editTaskSubmitBtn');
+      const fileInput = document.getElementById('editTaskFilesInput');
+
+      try {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Mentés...';
+
+        const uploadedLocal = await uploadFilesToStorage(fileInput.files);
+        const finalAttachments = [
+          ...editingTaskKeptAttachments,
+          ...uploadedLocal,
+          ...pendingDriveFiles.edit
+        ];
+
+        editingTaskRemovedAttachments.forEach(att => {
+          if (att.driveFileId && !att.fromExistingDrive) {
+            deleteFileFromDrive(att.driveFileId);
+          }
         });
+
+        const selectedLessonId = document.getElementById('editTaskLessonSelect').value;
+        if (selectedLessonId !== '__keep__') {
+          const lesson = state.orarend.find(c => c.id === selectedLessonId);
+          if (lesson) {
+            task.tantargy = lesson.tantargy;
+            task.oraId = lesson.id;
+            task.oraNap = lesson.nap;
+          }
+        }
+
+        task.tipus = editingTaskType;
+        if (editingTaskType === 'szamonkeres') {
+          task.kategoria = document.getElementById('editTaskCategory').value;
+        } else {
+          delete task.kategoria;
+        }
+
+        task.leiras = document.getElementById('editTaskDesc').value.trim();
+        task.hatarido = document.getElementById('editTaskDate').value;
+        task.kesz = document.getElementById('editTaskDone').checked;
+        task.mellekletek = finalAttachments;
+
+        closeEditTaskModal();
+        await saveState();
+      } catch (err) {
+        alert('Hiba a mentéskor: ' + (err.message || err));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Változtatások mentése';
+      }
+    });
+
+    document.getElementById('closeEditTaskModalBtn').addEventListener('click', closeEditTaskModal);
+    document.getElementById('cancelEditTaskModalBtn').addEventListener('click', closeEditTaskModal);
+    document.getElementById('editTaskModal').addEventListener('click', (e) => {
+      if (e.target.id === 'editTaskModal') closeEditTaskModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (drivePickerContext) {
+          closeDrivePickerModal();
+        } else if (editingTaskId) {
+          closeEditTaskModal();
+        } else if (activeModalLesson) {
+          closeLessonModal();
+        }
+      }
+    });
+
 
         // =========================================================================
         // 6. EGYÉB ESEMÉNYKEZELŐK
@@ -4381,12 +4686,14 @@
             }
         });
 
-        // --- INDÍTÁS ---
-        bindFilePreview('hwFilesInput', 'hwFilesPreview');
-        bindFilePreview('examFilesInput', 'examFilesPreview');
-        bindFilePreview('modalFilesInput', 'modalFilesPreview');
-        bindFilePreview('eventFilesInput', 'eventFilesPreview');
-        bindFilePreview('mmFilesInput', 'mmFilesPreview');
+            // --- INDÍTÁS ---
+    bindFilePreview('hwFilesInput', 'hwFilesPreview');
+    bindFilePreview('examFilesInput', 'examFilesPreview');
+    bindFilePreview('modalFilesInput', 'modalFilesPreview');
+    bindFilePreview('editTaskFilesInput', 'editTaskFilesPreview');
+    bindFilePreview('eventFilesInput', 'eventFilesPreview');
+    bindFilePreview('mmFilesInput', 'mmFilesPreview');
+
 
         const initialCfg = getCloudConfig();
         document.getElementById('scriptUrlInput').value = initialCfg.url;
